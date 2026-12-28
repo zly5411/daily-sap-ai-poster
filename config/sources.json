@@ -1,0 +1,58 @@
+{
+  "rss_sources": {
+    "sap": [
+      {
+        "name": "SAP News Center",
+        "url": "https://news.sap.com/feed/",
+        "enabled": true
+      },
+      {
+        "name": "SAP News - AI",
+        "url": "https://news.sap.com/topics/artificial-intelligence/feed/",
+        "enabled": true
+      },
+      {
+        "name": "SAP Community - Technology",
+        "url": "https://community.sap.com/khhcw49343/rss/board?board.id=technology-blog-sap",
+        "enabled": true
+      },
+      {
+        "name": "SAP Community - AI",
+        "url": "https://community.sap.com/khhcw49343/rss/board?board.id=artificial-intelligence-blog-sap",
+        "enabled": true
+      }
+    ],
+    "ai": [
+      {
+        "name": "TechCrunch AI",
+        "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+        "enabled": true
+      },
+      {
+        "name": "The Verge AI",
+        "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+        "enabled": true
+      },
+      {
+        "name": "OpenAI News",
+        "url": "https://openai.com/news/rss.xml",
+        "enabled": true
+      },
+      {
+        "name": "Google AI Blog",
+        "url": "https://blog.google/technology/ai/rss/",
+        "enabled": true
+      }
+    ]
+  },
+  "search_providers": {
+    "brave_search": {
+      "enabled": false,
+      "api_key_env": "BRAVE_SEARCH_API_KEY",
+      "queries": {
+        "sap": "SAP BTP OR Joule OR S/4HANA AI news",
+        "ai": "enterprise AI LLM agent breakthrough news"
+      }
+    }
+  }
+}

@@ -1,0 +1,141 @@
+"""CLI entry point for daily-sap-ai-poster.
+
+Usage:
+    python main.py --mock       # Render poster using built-in Chinese sample data (no API cost)
+    python main.py --no-dedup   # Fetch live RSS without historical URL deduplication
+    python main.py              # Full pipeline: fetch -> Gemini summarize -> render PNG
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from src.fetcher import NewsFetcher
+from src.renderer import render_poster
+from src.summarizer import get_mock_briefing, save_briefing, summarize_news
+
+BASE_DIR = Path(__file__).resolve().parent
+CONFIG_PATH = BASE_DIR / "config" / "sources.json"
+SEEN_URLS_PATH = BASE_DIR / "data" / "seen_urls.json"
+TEMPLATES_DIR = BASE_DIR / "templates"
+OUTPUT_ROOT = BASE_DIR / "output"
+
+
+def setup_logging(verbose: bool = False) -> None:
+    level = logging.DEBUG if verbose else logging.INFO
+    logging.basicConfig(
+        level=level,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        datefmt="%H:%M:%S",
+    )
+    # Keep third-party HTTP debug logs quiet unless explicitly requested
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Daily SAP & Global AI Chinese News Poster Generator (MVP)",
+    )
+    parser.add_argument(
+        "--mock",
+        action="store_true",
+        help="不调用 Gemini API 和 RSS，直接使用内置高质量中文样例渲染测试海报。",
+    )
+    parser.add_argument(
+        "--no-dedup",
+        action="store_true",
+        help="忽略 data/seen_urls.json 历史去重记录，便于同一天反复测试完整流程。",
+    )
+    parser.add_argument(
+        "--date",
+        type=str,
+        default=None,
+        help="指定输出日期（格式 YYYY-MM-DD，默认当天）。",
+    )
+    parser.add_argument(
+        "--model",
+        type=str,
+        default=None,
+        help="临时覆盖 GEMINI_MODEL（默认读取 .env 或使用 gemini-helium）。",
+    )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="输出更详细的调试日志。",
+    )
+    return parser.parse_args()
+
+
+def resolve_target_date(date_arg: str | None) -> datetime:
+    if not date_arg:
+        return datetime.now()
+    try:
+        return datetime.strptime(date_arg, "%Y-%m-%d")
+    except ValueError as exc:
+        raise SystemExit(f"日期格式无效: '{date_arg}'，请使用 YYYY-MM-DD（例如 2026-12-28）。") from exc
+
+
+def main() -> int:
+    load_dotenv(BASE_DIR / ".env")
+    args = parse_args()
+    setup_logging(verbose=args.verbose)
+    logger = logging.getLogger("main")
+
+    target_date = resolve_target_date(args.date)
+    date_folder = target_date.strftime("%Y-%m-%d")
+    output_dir = OUTPUT_ROOT / date_folder
+
+    if args.mock:
+        logger.info("运行模式: --mock（跳过 RSS 抓取与 Gemini API 调用）")
+        briefing = get_mock_briefing(target_date)
+    else:
+        logger.info(
+            "运行模式: 完整流程（去重: %s）",
+            "已关闭 --no-dedup" if args.no_dedup else "已开启",
+        )
+        fetcher = NewsFetcher(
+            sources_path=CONFIG_PATH,
+            seen_urls_path=SEEN_URLS_PATH,
+        )
+        candidates = fetcher.fetch_candidates(no_dedup=args.no_dedup)
+        all_candidates = candidates["sap"] + candidates["ai"]
+        if not all_candidates:
+            logger.error("未抓取到任何可用资讯，请检查网络连接或 config/sources.json 配置。")
+            return 1
+
+        briefing = summarize_news(
+            candidates,
+            target_date=target_date,
+            model=args.model,
+        )
+
+        if not args.no_dedup:
+            fetcher.mark_processed(all_candidates)
+            logger.info("已将 %d 条候选 URL 写入去重记录: %s", len(all_candidates), SEEN_URLS_PATH)
+
+    briefing_path = save_briefing(briefing, output_dir)
+    html_path, png_path = render_poster(
+        briefing,
+        templates_dir=TEMPLATES_DIR,
+        output_dir=output_dir,
+        target_date=target_date,
+    )
+
+    logger.info("全部完成！")
+    print("\n=== 生成产物 ===")
+    print(f"JSON 简报: {briefing_path}")
+    print(f"HTML 模板: {html_path}")
+    print(f"高清海报 : {png_path}")
+    print(f"口播开场 : {briefing.video_hook}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

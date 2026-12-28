@@ -1,0 +1,20 @@
+# Python virtual environment & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment secrets
+.env
+
+# Runtime generated data & outputs
+data/seen_urls.json
+output/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
