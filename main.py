@@ -1,15 +1,17 @@
 """CLI entry point for daily-sap-ai-poster.
 
 Usage:
-    python main.py --mock       # Render poster using built-in Chinese sample data (no API cost)
-    python main.py --no-dedup   # Fetch live RSS without historical URL deduplication
-    python main.py              # Full pipeline: fetch -> Gemini summarize -> render PNG
+    python main.py --mock          # Render poster using built-in Chinese sample data (no API cost)
+    python main.py --no-dedup      # Fetch live RSS without historical URL deduplication
+    python main.py                 # Full pipeline: fetch -> Gemini summarize -> render PNG -> notify
+    python main.py --notify-only   # Send WeChat/WeCom notifications for already generated output
 """
 
 from __future__ import annotations
 
 import argparse
 import logging
+import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -17,6 +19,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from src.fetcher import NewsFetcher
+from src.models import DailyBriefing
+from src.notifier import dispatch_notifications
 from src.renderer import render_poster
 from src.summarizer import get_mock_briefing, save_briefing, summarize_news
 
@@ -25,6 +29,7 @@ CONFIG_PATH = BASE_DIR / "config" / "sources.json"
 SEEN_URLS_PATH = BASE_DIR / "data" / "seen_urls.json"
 TEMPLATES_DIR = BASE_DIR / "templates"
 OUTPUT_ROOT = BASE_DIR / "output"
+LATEST_DIR = BASE_DIR / "latest"
 
 
 def setup_logging(verbose: bool = False) -> None:
@@ -66,6 +71,27 @@ def parse_args() -> argparse.Namespace:
         help="临时覆盖 GEMINI_MODEL（默认读取 .env 或使用 gemini-helium）。",
     )
     parser.add_argument(
+        "--sync-latest",
+        action="store_true",
+        help="同步将当日生成的 briefing.json 与 poster.png 复制到 latest/ 目录（供 GitHub Actions / CDN 展示）。",
+    )
+    parser.add_argument(
+        "--skip-notify",
+        action="store_true",
+        help="跳过微信/企业微信消息推送（适合本地调试或配合 --notify-only 两步推送）。",
+    )
+    parser.add_argument(
+        "--notify-only",
+        action="store_true",
+        help="仅针对当日已生成的 briefing.json 和 poster.png 触发微信/企业微信推送。",
+    )
+    parser.add_argument(
+        "--poster-url",
+        type=str,
+        default=None,
+        help="指定海报公网图片链接（优先于 POSTER_PUBLIC_URL 环境变量）。",
+    )
+    parser.add_argument(
         "--verbose",
         action="store_true",
         help="输出更详细的调试日志。",
@@ -82,6 +108,13 @@ def resolve_target_date(date_arg: str | None) -> datetime:
         raise SystemExit(f"日期格式无效: '{date_arg}'，请使用 YYYY-MM-DD（例如 2026-12-28）。") from exc
 
 
+def sync_to_latest(briefing_path: Path, png_path: Path) -> None:
+    """Copy latest daily artifacts into latest/ for stable CDN/GitHub preview links."""
+    LATEST_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(briefing_path, LATEST_DIR / "briefing.json")
+    shutil.copy2(png_path, LATEST_DIR / "poster.png")
+
+
 def main() -> int:
     load_dotenv(BASE_DIR / ".env")
     args = parse_args()
@@ -91,6 +124,17 @@ def main() -> int:
     target_date = resolve_target_date(args.date)
     date_folder = target_date.strftime("%Y-%m-%d")
     output_dir = OUTPUT_ROOT / date_folder
+
+    if args.notify_only:
+        briefing_path = output_dir / "briefing.json"
+        png_path = output_dir / "poster.png"
+        if not briefing_path.exists():
+            logger.error("未找到简报文件: %s，无法执行 --notify-only。", briefing_path)
+            return 1
+        briefing = DailyBriefing.model_validate_json(briefing_path.read_text(encoding="utf-8"))
+        sent = dispatch_notifications(briefing, png_path, poster_url=args.poster_url)
+        logger.info("通知阶段完成，成功推送渠道数: %d", sent)
+        return 0
 
     if args.mock:
         logger.info("运行模式: --mock（跳过 RSS 抓取与 Gemini API 调用）")
@@ -127,6 +171,13 @@ def main() -> int:
         output_dir=output_dir,
         target_date=target_date,
     )
+
+    if args.sync_latest:
+        sync_to_latest(briefing_path, png_path)
+        logger.info("已同步最新产物至: %s", LATEST_DIR)
+
+    if not args.skip_notify and not args.mock:
+        dispatch_notifications(briefing, png_path, poster_url=args.poster_url)
 
     logger.info("全部完成！")
     print("\n=== 生成产物 ===")
