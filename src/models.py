@@ -38,6 +38,10 @@ class BriefingItem(BaseModel):
         ...,
         description="原始信息来源名称，例如 SAP News Center、TechCrunch AI。",
     )
+    url: str = Field(
+        default="",
+        description="该条资讯对应的原始新闻完整 URL，必须原样复制自输入候选资讯的链接字段，严禁编造或改写。",
+    )
 
 
 class DailyBriefing(BaseModel):

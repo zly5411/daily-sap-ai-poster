@@ -30,7 +30,8 @@ SYSTEM_INSTRUCTION = """你是一位资深的企业级数字化与全球 AI 科�
    - title：18 字以内精炼中文标题
    - summary：45 字以内，直接讲清“发生了什么变化 + 对企业/开发者的核心影响”
    - source：原始信息来源名称
-4. 全球 AI 速递（ai_items）：严格精选 3 条最具影响力的全球 AI 动态，结构与字数要求同上。
+   - url：必须原样复制对应候选资讯提供的“链接”完整 URL（严禁编造、截断或修改）
+4. 全球 AI 速递（ai_items）：严格精选 3 条最具影响力的全球 AI 动态，结构与字数要求同上（同样必须原样保留每条的 url 链接）。
 5. 每日观察（daily_insight）：一句 50 字以内的深度点评，尽量把全球 AI 技术趋势与企业级落地视角（如 ERP、流程自动化、数据治理）串联起来。
 6. 短视频口播开场（video_hook）：一句 30 字以内自然流畅、有节奏感的口播开场白，用于后续短视频自动合成。
 7. 事实约束：严格基于输入候选资讯提炼，不编造未出现的数据、日期或产品发布；若某条候选资讯信息重复，请合并或选择信源更权威的一条。
@@ -140,18 +141,21 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 title="SAP Joule 扩展跨模块多智能体编排能力",
                 summary="新增财务对账与供应链异常处置 Agent，可在 S/4HANA 与第三方系统间自动完成审批闭环。",
                 source="SAP News Center",
+                url="https://news.sap.com/",
             ),
             BriefingItem(
                 tag="SAP BTP",
                 title="SAP BTP AI Core 强化模型治理与成本观测",
                 summary="推出统一提示词版本审计与 Token 预算配额控制，帮助企业合规接入多家主流 LLM。",
                 source="SAP Community",
+                url="https://community.sap.com/",
             ),
             BriefingItem(
                 tag="Clean Core",
                 title="S/4HANA Cloud 发布自动化代码迁移评估工具",
                 summary="利用代码大模型识别传统 ABAP 客制化依赖，缩短 RISE with SAP 升级评估周期。",
                 source="SAP Developers",
+                url="https://developers.sap.com/",
             ),
         ],
         ai_items=[
@@ -160,18 +164,21 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 title="主流大模型厂商加速推进长程自主任务协议",
                 summary="多步骤工具调用与沙箱执行趋于标准化，企业复杂工作流的端到端自动化门槛显著降低。",
                 source="TechCrunch AI",
+                url="https://techcrunch.com/category/artificial-intelligence/",
             ),
             BriefingItem(
                 tag="LLM",
                 title="新一代轻量化推理模型刷新性价比基准",
                 summary="在代码生成与结构化数据抽取任务中保持高精度，同时将推理延迟和调用成本压低一半。",
                 source="The Verge AI",
+                url="https://www.theverge.com/ai-artificial-intelligence",
             ),
             BriefingItem(
                 tag="Enterprise AI",
                 title="全球企业 AI 采购重心转向可量化 ROI 场景",
                 summary="调研显示超六成 CIO 优先投资客服、财务与 ERP 流程自动化，减少通用对话试点支出。",
                 source="Google AI Blog",
+                url="https://blog.google/technology/ai/",
             ),
         ],
         daily_insight="前沿大模型正从“问答助手”演进为“业务执行体”，谁能先把 Clean Core 数据底座与 Agent 权限治理跑通，谁就能率先兑现企业级 AI 红利。",

@@ -18,20 +18,31 @@ logger = logging.getLogger(__name__)
 WECOM_IMAGE_MAX_BYTES = 2 * 1024 * 1024  # 2MB limit for WeCom webhook image payload
 
 
+def _safe_http_url(url: str | None) -> str | None:
+    """Return stripped URL only if it uses http/https scheme."""
+    if not url:
+        return None
+    cleaned = url.strip()
+    if cleaned.startswith(("https://", "http://")):
+        return cleaned
+    return None
+
+
 def _build_pushplus_html(briefing: DailyBriefing, poster_url: str | None) -> str:
     """Build clean HTML content optimized for WeChat PushPlus viewing."""
     parts: list[str] = []
 
-    if poster_url:
-        safe_url = html.escape(poster_url, quote=True)
+    safe_poster = _safe_http_url(poster_url)
+    if safe_poster:
+        escaped_poster = html.escape(safe_poster, quote=True)
         parts.append(
             f'<p style="text-align:center;margin:0 0 14px 0;">'
-            f'<a href="{safe_url}" target="_blank">'
-            f'<img src="{safe_url}" alt="SAP x AI 每日海报" '
+            f'<a href="{escaped_poster}" target="_blank">'
+            f'<img src="{escaped_poster}" alt="SAP x AI 每日海报" '
             f'style="max-width:100%;border-radius:6px;border:1px solid #e2ddd2;" />'
             f"</a></p>"
             f'<p style="text-align:center;font-size:12px;color:#666;margin:0 0 16px 0;">'
-            f'长按图片或<a href="{safe_url}">点击查看 2x 高清原图</a></p>'
+            f'长按图片或<a href="{escaped_poster}" style="color:#0A6ED1;">点击查看 2x 高清原图</a></p>'
         )
 
     parts.append(
@@ -39,31 +50,41 @@ def _build_pushplus_html(briefing: DailyBriefing, poster_url: str | None) -> str
         f"{html.escape(briefing.headline)}</h2>"
     )
 
-    parts.append(
-        '<h3 style="color:#0A6ED1;border-bottom:1px solid #d9e6f5;padding-bottom:4px;font-size:15px;">'
-        "01 · SAP 焦点</h3>"
-    )
-    for item in briefing.sap_items:
+    def _append_items(section_title: str, accent_color: str, border_color: str, items: list) -> None:
         parts.append(
-            f'<p style="margin:8px 0;line-height:1.6;font-size:14px;">'
-            f'<b style="color:#0A6ED1;">[{html.escape(item.tag)}]</b> '
-            f"<b>{html.escape(item.title)}</b><br/>"
-            f'<span style="color:#444;">{html.escape(item.summary)}</span> '
-            f'<span style="color:#888;font-size:12px;">({html.escape(item.source)})</span></p>'
+            f'<h3 style="color:{accent_color};border-bottom:1px solid {border_color};'
+            f'padding-bottom:4px;font-size:15px;margin-top:14px;">{section_title}</h3>'
         )
+        for item in items:
+            safe_link = _safe_http_url(getattr(item, "url", ""))
+            title_escaped = html.escape(item.title)
+            if safe_link:
+                escaped_link = html.escape(safe_link, quote=True)
+                title_html = (
+                    f'<a href="{escaped_link}" target="_blank" '
+                    f'style="color:#141C27;text-decoration:none;border-bottom:1px dashed {accent_color};">'
+                    f"<b>{title_escaped}</b></a>"
+                )
+                link_badge = (
+                    f' <a href="{escaped_link}" target="_blank" '
+                    f'style="color:{accent_color};text-decoration:none;font-size:12px;font-weight:bold;">'
+                    f"查看原文 ↗</a>"
+                )
+            else:
+                title_html = f"<b>{title_escaped}</b>"
+                link_badge = ""
 
-    parts.append(
-        '<h3 style="color:#0F2038;border-bottom:1px solid #dcdcdc;padding-bottom:4px;font-size:15px;margin-top:14px;">'
-        "02 · 全球 AI 速递</h3>"
-    )
-    for item in briefing.ai_items:
-        parts.append(
-            f'<p style="margin:8px 0;line-height:1.6;font-size:14px;">'
-            f'<b style="color:#0F2038;">[{html.escape(item.tag)}]</b> '
-            f"<b>{html.escape(item.title)}</b><br/>"
-            f'<span style="color:#444;">{html.escape(item.summary)}</span> '
-            f'<span style="color:#888;font-size:12px;">({html.escape(item.source)})</span></p>'
-        )
+            parts.append(
+                f'<p style="margin:10px 0;line-height:1.65;font-size:14px;">'
+                f'<b style="color:{accent_color};">[{html.escape(item.tag)}]</b> '
+                f"{title_html}<br/>"
+                f'<span style="color:#444;">{html.escape(item.summary)}</span><br/>'
+                f'<span style="color:#888;font-size:12px;">来源：{html.escape(item.source)}</span>'
+                f"{link_badge}</p>"
+            )
+
+    _append_items("01 · SAP 焦点", "#0A6ED1", "#d9e6f5", briefing.sap_items)
+    _append_items("02 · 全球 AI 速递", "#0F2038", "#dcdcdc", briefing.ai_items)
 
     parts.append(
         f'<div style="background:#0F2038;color:#fff;padding:12px 14px;border-left:4px solid #C89B3C;'
@@ -87,17 +108,24 @@ def _build_markdown(briefing: DailyBriefing, poster_url: str | None) -> str:
         f"> 日期：{briefing.date_str}",
         "",
     ]
-    if poster_url:
-        lines.extend([f"![每日高清海报]({poster_url})", f"[点击保存 2x 高清原图]({poster_url})", ""])
+    safe_poster = _safe_http_url(poster_url)
+    if safe_poster:
+        lines.extend([f"![每日高清海报]({safe_poster})", f"[点击保存 2x 高清原图]({safe_poster})", ""])
+
+    def _format_item(item) -> str:
+        safe_link = _safe_http_url(getattr(item, "url", ""))
+        if safe_link:
+            return f"- **[{item.tag}] [{item.title}]({safe_link})**：{item.summary}（{item.source} · [原文]({safe_link})）"
+        return f"- **[{item.tag}] {item.title}**：{item.summary}（{item.source}）"
 
     lines.append("### 01 · SAP 焦点")
     for item in briefing.sap_items:
-        lines.append(f"- **[{item.tag}] {item.title}**：{item.summary}（{item.source}）")
+        lines.append(_format_item(item))
 
     lines.append("")
     lines.append("### 02 · 全球 AI 速递")
     for item in briefing.ai_items:
-        lines.append(f"- **[{item.tag}] {item.title}**：{item.summary}（{item.source}）")
+        lines.append(_format_item(item))
 
     lines.extend(
         [
