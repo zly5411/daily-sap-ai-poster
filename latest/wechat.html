@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>不重写CAP快10.2倍，Joule推评测防错改单据 - 公众号排版预览</title>
+  <style>
+    /* 以下样式仅作用于浏览器预览壳与悬浮工具栏，不会被复制到公众号；公众号正文全部使用内联 style */
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #ECE9E1;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      color: #141C27;
+    }
+
+    #preview-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 999;
+      background: #0B1626;
+      color: #F7F5F0;
+      border-bottom: 3px solid #C89B3C;
+      padding: 14px 20px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .toolbar-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .toolbar-brand {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #E8CA82;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    .btn-primary {
+      background: #C89B3C;
+      color: #0B1626;
+    }
+
+    .btn-secondary {
+      background: #1B3557;
+      color: #F7F5F0;
+      border: 1px solid rgba(232, 202, 130, 0.35);
+    }
+
+    .meta-preview {
+      font-size: 12px;
+      color: rgba(247, 245, 240, 0.8);
+      line-height: 1.5;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 8px 12px;
+      border-radius: 4px;
+    }
+
+    #copy-toast {
+      display: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: #A7F3D0;
+    }
+
+    .preview-shell {
+      max-width: 720px;
+      margin: 24px auto 60px auto;
+      background: #FFFFFF;
+      border-radius: 10px;
+      box-shadow: 0 12px 36px rgba(15, 32, 56, 0.1);
+      padding: 28px 24px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 仅浏览器预览可见的悬浮工具栏（点击复制时不会选中此区块） -->
+  <div id="preview-toolbar" data-no-copy="true">
+    <div class="toolbar-inner">
+      <div class="toolbar-row">
+        <div class="toolbar-brand">SAP × AI 公众号排版预览 · 2026.12.29 · NO.029</div>
+        <div class="toolbar-actions">
+          <button class="btn btn-secondary" type="button" onclick="copyPlainText('meta-title-text', '标题')">复制标题</button>
+          <button class="btn btn-secondary" type="button" onclick="copyPlainText('meta-summary-text', '摘要')">复制摘要</button>
+          <button class="btn btn-primary" type="button" onclick="copyWeChatArticle()">📋 一键复制正文到公众号</button>
+        </div>
+      </div>
+      <div class="meta-preview">
+        <div><strong>标题：</strong><span id="meta-title-text">不重写CAP快10.2倍，Joule推评测防错改单据</span></div>
+        <div><strong>摘要：</strong><span id="meta-summary-text">拆解Joule Studio评测机制与SAP拟购Pigment影响，汇集CAP提速10.2倍、隐私条款滞后通知与AI电价监管信号。</span></div>
+      </div>
+      <div id="copy-toast"></div>
+    </div>
+  </div>
+
+  <!-- 预览壳 -->
+  <div class="preview-shell">
+    <!-- ==================== 公众号正文容器（100% 内联 CSS） ==================== -->
+    <section id="wechat-article-body" style="max-width:677px;margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#141C27;line-height:1.75;font-size:15px;letter-spacing:0.3px;">
+
+      <!-- 杂志报头 -->
+      <section style="background-color:#0F2038;color:#F7F5F0;padding:22px 20px 20px 20px;border-bottom:4px solid #C89B3C;border-radius:6px 6px 0 0;margin-bottom:18px;">
+        <p style="margin:0 0 8px 0;font-size:12px;letter-spacing:2px;color:#E8CA82;font-weight:bold;">
+          SAP × AI BRIEFING · 2026.12.29 · 周二 · NO.029
+        </p>
+        <h1 style="margin:0 0 12px 0;font-size:21px;line-height:1.4;font-weight:bold;color:#FFFFFF;">
+          不重写CAP快10.2倍，Joule推评测防错改单据
+        </h1>
+        <p style="margin:0;font-size:14px;line-height:1.7;color:#DCE4EE;border-left:3px solid #0A6ED1;padding-left:12px;">
+          拆解Joule Studio评测机制与SAP拟购Pigment影响，汇集CAP提速10.2倍、隐私条款滞后通知与AI电价监管信号。
+        </p>
+      </section>
+
+      <!-- 今日核心主线 -->
+      <section style="background-color:#F5F2EB;border:1px solid #E2DDD2;border-left:4px solid #0F2038;padding:14px 16px;border-radius:4px;margin-bottom:20px;">
+        <p style="margin:0 0 6px 0;font-size:12px;font-weight:bold;letter-spacing:1.5px;color:#0A6ED1;">
+          TODAY'S CORE THREAD · 今日核心主线
+        </p>
+        <p style="margin:0 0 6px 0;font-size:16px;font-weight:bold;color:#0F2038;line-height:1.45;">
+          AI进ERP先评测，隐私监管双收紧
+        </p>
+        <p style="margin:0;font-size:14px;color:#3E4B5C;line-height:1.7;">
+          企业AI正告别炫技：一边补评测、抢模型、拼提速，一边防隐私越界、AI水稿与电价监管。
+        </p>
+      </section>
+
+      <!-- 3:4 一图速览海报（强制使用 jsDelivr 公网 HTTPS 链接） -->
+      <section style="margin:0 0 24px 0;text-align:center;">
+        <img src="https://cdn.jsdelivr.net/gh/zly5411/daily-sap-ai-poster@b239d8ad794418a5799ce5fa933f5a45569a8e00/latest/poster.png" alt="SAP × 全球 AI 每日简报海报 2026.12.29" style="width:100%;max-width:100%;height:auto;display:block;border-radius:6px;border:1px solid #E2DDD2;margin:0 auto;" />
+        <p style="margin:8px 0 0 0;font-size:12px;color:#768291;">
+          ▲ 今日 SAP × 全球 AI 一图速览（长按可保存转发给团队）
+        </p>
+      </section>
+
+      <!-- Part 01: 2 条重点深度拆解 -->
+      
+      <section style="margin-bottom:24px;">
+        <section style="border-bottom:2px solid #0F2038;padding-bottom:8px;margin-bottom:16px;">
+          <span style="display:inline-block;background-color:#0A6ED1;color:#FFFFFF;font-size:12px;font-weight:bold;padding:3px 9px;border-radius:3px;letter-spacing:1px;margin-right:8px;">01</span>
+          <span style="font-size:17px;font-weight:bold;color:#0F2038;">今日重点深度拆解</span>
+          <span style="font-size:12px;color:#768291;margin-left:8px;">DEEP DIVE · 2 篇</span>
+        </section>
+
+        
+        <section style="background-color:#FFFFFF;border:1px solid #E2DDD2;border-top:4px solid #0A6ED1;border-radius:4px;padding:18px 16px;margin-bottom:18px;">
+          <p style="margin:0 0 8px 0;font-size:12px;line-height:1.4;">
+            <span style="display:inline-block;background-color:#0F2038;color:#E8CA82;font-weight:bold;padding:2px 8px;border-radius:3px;margin-right:6px;">深度拆解 01</span>
+            <span style="display:inline-block;background-color:#EBF3FC;color:#0A6ED1;font-weight:bold;padding:2px 8px;border-radius:3px;margin-right:6px;">Joule Studio</span>
+            
+            <span style="display:inline-block;background-color:#FBF6EA;color:#9A6E14;border:1px solid #E6CF95;font-weight:bold;padding:1px 8px;border-radius:3px;">全链路评测</span>
+            
+          </p>
+
+          <h2 style="margin:0 0 10px 0;font-size:18px;line-height:1.4;font-weight:bold;color:#141C27;">
+            Joule Studio推智能体评测
+          </h2>
+
+          <p style="margin:0 0 12px 0;font-size:15px;line-height:1.8;color:#2C3642;">
+            第一条，SAP详解TechEd发布的Joule Studio智能体评测。传统测试只看固定输入输出，但大模型是黑盒，连上销售、财务API后，跑偏可能升级错订单、改错财务单据。它不止核对答案，还校验中间决策、工具调用顺序与业务规则，上线前正反测、上线后监控。但注意它改不了黑盒本性，全靠用例覆盖。建议先用异常边界搭测试集，再放智能体进生产。
+          </p>
+
+          
+          <section style="background-color:#F8F6F1;border:1px solid #E8E3D8;border-radius:4px;padding:12px 14px;margin-bottom:12px;">
+            <p style="margin:0 0 6px 0;font-size:12px;font-weight:bold;letter-spacing:1px;color:#0A6ED1;">
+              核心机制与关键细节
+            </p>
+            
+            <p style="margin:5px 0;font-size:14px;line-height:1.65;color:#1F2937;">
+              <span style="color:#0A6ED1;font-weight:bold;margin-right:6px;">▪</span>覆盖低代码与专业代码定制智能体的评测
+            </p>
+            
+            <p style="margin:5px 0;font-size:14px;line-height:1.65;color:#1F2937;">
+              <span style="color:#0A6ED1;font-weight:bold;margin-right:6px;">▪</span>不止看最终答案，校验工具调用、执行顺序与规则
+            </p>
+            
+            <p style="margin:5px 0;font-size:14px;line-height:1.65;color:#1F2937;">
+              <span style="color:#0A6ED1;font-weight:bold;margin-right:6px;">▪</span>用正反业务上下文做上线前压测并持续监控生产
+            </p>
+            
+          </section>
+          
+
+          
+          <p style="margin:0 0 10px 0;font-size:14px;line-height:1.7;color:#435061;background-color:#F3F5F8;padding:10px 12px;border-radius:4px;">
+            <strong style="color:#0F2038;">边界与业务影响：</strong>底层LLM仍是黑盒，若只看输出不测中间步骤，可能错改财务单据或误触发审批流程。
+          </p>
+          
+
+          
+          <section style="background-color:#0F2038;color:#FFFFFF;border-left:4px solid #C89B3C;padding:11px 14px;border-radius:4px;margin-bottom:8px;">
+            <p style="margin:0 0 4px 0;font-size:12px;font-weight:bold;letter-spacing:1px;color:#E8CA82;">
+              一线实操建议
+            </p>
+            <p style="margin:0;font-size:14px;line-height:1.65;color:#FFFFFF;">
+              上线采购或财务Agent前，先建正反用例集，把工具调用与策略校验写进准入门槛。
+            </p>
+          </section>
+          
+
+          <p style="margin:6px 0 0 0;font-size:12px;color:#768291;">
+            信息来源：SAP Community - Technology
+          </p>
+        </section>
+        
+        <section style="background-color:#FFFFFF;border:1px solid #E2DDD2;border-top:4px solid #0A6ED1;border-radius:4px;padding:18px 16px;margin-bottom:18px;">
+          <p style="margin:0 0 8px 0;font-size:12px;line-height:1.4;">
+            <span style="display:inline-block;background-color:#0F2038;color:#E8CA82;font-weight:bold;padding:2px 8px;border-radius:3px;margin-right:6px;">深度拆解 02</span>
+            <span style="display:inline-block;background-color:#EBF3FC;color:#0A6ED1;font-weight:bold;padding:2px 8px;border-radius:3px;margin-right:6px;">Business AI</span>
+            
+            <span style="display:inline-block;background-color:#FBF6EA;color:#9A6E14;border:1px solid #E6CF95;font-weight:bold;padding:1px 8px;border-radius:3px;">数千Agent</span>
+            
+          </p>
+
+          <h2 style="margin:0 0 10px 0;font-size:18px;line-height:1.4;font-weight:bold;color:#141C27;">
+            SAP拟收购Pigment做自主计划
+          </h2>
+
+          <p style="margin:0 0 12px 0;font-size:15px;line-height:1.8;color:#2C3642;">
+            第二条，SAP与Pigment进入独家收购谈判，金额未披露，预计2027上半年交割。核心看点是Graphite引擎，支持数千AI智能体在同一模型并发，打通财务、供应链、人力、销售与合并报表，并对接BDC和Joule。但交易还要过工会与监管审批，且SAC和IBP继续保留，产品分工怎么切尚无答案。建议选型甲方别干等，按原计划推进并留好接口。
+          </p>
+
+          
+          <section style="background-color:#F8F6F1;border:1px solid #E8E3D8;border-radius:4px;padding:12px 14px;margin-bottom:12px;">
+            <p style="margin:0 0 6px 0;font-size:12px;font-weight:bold;letter-spacing:1px;color:#0A6ED1;">
+              核心机制与关键细节
+            </p>
+            
+            <p style="margin:5px 0;font-size:14px;line-height:1.65;color:#1F2937;">
+              <span style="color:#0A6ED1;font-weight:bold;margin-right:6px;">▪</span>独家谈判中，交易金额未披露，预计2027上半年交割
+            </p>
+            
+            <p style="margin:5px 0;font-size:14px;line-height:1.65;color:#1F2937;">
+              <span style="color:#0A6ED1;font-weight:bold;margin-right:6px;">▪</span>Graphite引擎支持数千AI智能体并发运行
+            </p>
+            
+            <p style="margin:5px 0;font-size:14px;line-height:1.65;color:#1F2937;">
+              <span style="color:#0A6ED1;font-weight:bold;margin-right:6px;">▪</span>承诺SAC与IBP继续保留并对接BDC与Joule
+            </p>
+            
+          </section>
+          
+
+          
+          <p style="margin:0 0 10px 0;font-size:14px;line-height:1.7;color:#435061;background-color:#F3F5F8;padding:10px 12px;border-radius:4px;">
+            <strong style="color:#0F2038;">边界与业务影响：</strong>交易仍待监管与工会审批，多套计划产品长期如何分工、迁移成本多高尚不明朗。
+          </p>
+          
+
+          
+          <section style="background-color:#0F2038;color:#FFFFFF;border-left:4px solid #C89B3C;padding:11px 14px;border-radius:4px;margin-bottom:8px;">
+            <p style="margin:0 0 4px 0;font-size:12px;font-weight:bold;letter-spacing:1px;color:#E8CA82;">
+              一线实操建议
+            </p>
+            <p style="margin:0;font-size:14px;line-height:1.65;color:#FFFFFF;">
+              正在评估SAC或IBP的甲方先按既有路线推进，同时盯紧交割后的集成边界。
+            </p>
+          </section>
+          
+
+          <p style="margin:6px 0 0 0;font-size:12px;color:#768291;">
+            信息来源：SAP News Center
+          </p>
+        </section>
+        
+      </section>
+      
+
+      <!-- Part 02: 4 条硬核快讯速览 -->
+      
+      <section style="margin-bottom:24px;">
+        <section style="border-bottom:2px solid #0F2038;padding-bottom:8px;margin-bottom:16px;">
+          <span style="display:inline-block;background-color:#0F2038;color:#FFFFFF;font-size:12px;font-weight:bold;padding:3px 9px;border-radius:3px;letter-spacing:1px;margin-right:8px;">02</span>
+          <span style="font-size:17px;font-weight:bold;color:#0F2038;">高能快讯速览</span>
+          <span style="font-size:12px;color:#768291;margin-left:8px;">QUICK DISPATCH · 4 条</span>
+        </section>
+
+        
+        <section style="background-color:#FAF9F6;border:1px solid #E2DDD2;border-left:4px solid #0A6ED1;border-radius:4px;padding:14px 15px;margin-bottom:14px;">
+          <p style="margin:0 0 6px 0;font-size:12px;">
+            <span style="display:inline-block;background-color:#EBF3FC;color:#0A6ED1;font-weight:bold;padding:2px 7px;border-radius:3px;margin-right:6px;">SAP BTP</span>
+            
+            <span style="display:inline-block;background-color:#FBF6EA;color:#9A6E14;border:1px solid #E6CF95;font-weight:bold;padding:1px 7px;border-radius:3px;margin-right:6px;">10.2倍</span>
+            
+            <span style="color:#768291;">SAP Community - Technology</span>
+          </p>
+
+          <h3 style="margin:0 0 8px 0;font-size:16px;line-height:1.4;font-weight:bold;color:#141C27;">
+            01. BTP用Rust加速CAP热路径
+          </h3>
+
+          <p style="margin:0 0 8px 0;font-size:14px;line-height:1.75;color:#2C3642;">
+            第三条，sap-btp-rs不重写CAP，只在CF热路径前加Rust，扛大对象传输、限流和PII护栏。实测热BLOB快10.2倍、冷拉取快3.4倍，鉴权回落Node，单环境变量免部署回退。遇IO瓶颈可试。
+          </p>
+
+          
+          <p style="margin:0;font-size:13.5px;line-height:1.65;color:#0F2038;background-color:#EFECE3;padding:8px 10px;border-radius:3px;">
+            <strong style="color:#0A6ED1;">实操建议：</strong>BTP大文件传输或限流卡顿时，优先测Rust前置方案，别推翻现有CAP重写。
+          </p>
+          
+        </section>
+        
+        <section style="background-color:#FAF9F6;border:1px solid #E2DDD2;border-left:4px solid #0F2038;border-radius:4px;padding:14px 15px;margin-bottom:14px;">
+          <p style="margin:0 0 6px 0;font-size:12px;">
+            <span style="display:inline-block;background-color:#EDF2F8;color:#0F2038;font-weight:bold;padding:2px 7px;border-radius:3px;margin-right:6px;">数据隐私</span>
+            
+            <span style="display:inline-block;background-color:#FBF6EA;color:#9A6E14;border:1px solid #E6CF95;font-weight:bold;padding:1px 7px;border-radius:3px;margin-right:6px;">早生效3月</span>
+            
+            <span style="color:#768291;">The Verge AI</span>
+          </p>
+
+          <h3 style="margin:0 0 8px 0;font-size:16px;line-height:1.4;font-weight:bold;color:#141C27;">
+            02. 索尼改隐私条款拿用户数据训AI
+          </h3>
+
+          <p style="margin:0 0 8px 0;font-size:14px;line-height:1.75;color:#2C3642;">
+            第四条是合规警钟。索尼PlayStation更新隐私政策，允许用账号个人数据训练AI模型。关键新规9月29日已生效，却到12月26日才发邮件通知。给IT提个醒，查外部SaaS协议时盯紧训练授权。
+          </p>
+
+          
+          <p style="margin:0;font-size:13.5px;line-height:1.65;color:#0F2038;background-color:#EFECE3;padding:8px 10px;border-radius:3px;">
+            <strong style="color:#0A6ED1;">实操建议：</strong>排查自家外部SaaS与AI工具的隐私协议，确认是否默认授权训练并保留关闭权。
+          </p>
+          
+        </section>
+        
+        <section style="background-color:#FAF9F6;border:1px solid #E2DDD2;border-left:4px solid #0F2038;border-radius:4px;padding:14px 15px;margin-bottom:14px;">
+          <p style="margin:0 0 6px 0;font-size:12px;">
+            <span style="display:inline-block;background-color:#EDF2F8;color:#0F2038;font-weight:bold;padding:2px 7px;border-radius:3px;margin-right:6px;">AI办公</span>
+            
+            <span style="display:inline-block;background-color:#FBF6EA;color:#9A6E14;border:1px solid #E6CF95;font-weight:bold;padding:1px 7px;border-radius:3px;margin-right:6px;">三件套</span>
+            
+            <span style="color:#768291;">The Verge AI</span>
+          </p>
+
+          <h3 style="margin:0 0 8px 0;font-size:16px;line-height:1.4;font-weight:bold;color:#141C27;">
+            03. Claude内置文档表格PPT套件
+          </h3>
+
+          <p style="margin:0 0 8px 0;font-size:14px;line-height:1.75;color:#2C3642;">
+            第五条，Claude在库标签页塞进文档、表格和PPT，用提示词就能出稿共享。听着顺手，但外媒实测一周后提醒：低门槛出稿会让职场充斥AI水稿。建议项目组严审汇报，关键数据必须带原始出处。
+          </p>
+
+          
+          <p style="margin:0;font-size:13.5px;line-height:1.65;color:#0F2038;background-color:#EFECE3;padding:8px 10px;border-radius:3px;">
+            <strong style="color:#0A6ED1;">实操建议：</strong>项目周报和方案评审定硬规矩：严禁纯AI堆字，关键数据必须附原始系统出处。
+          </p>
+          
+        </section>
+        
+        <section style="background-color:#FAF9F6;border:1px solid #E2DDD2;border-left:4px solid #0F2038;border-radius:4px;padding:14px 15px;margin-bottom:14px;">
+          <p style="margin:0 0 6px 0;font-size:12px;">
+            <span style="display:inline-block;background-color:#EDF2F8;color:#0F2038;font-weight:bold;padding:2px 7px;border-radius:3px;margin-right:6px;">AI监管</span>
+            
+            <span style="display:inline-block;background-color:#FBF6EA;color:#9A6E14;border:1px solid #E6CF95;font-weight:bold;padding:1px 7px;border-radius:3px;margin-right:6px;">1月3日</span>
+            
+            <span style="color:#768291;">The Verge AI</span>
+          </p>
+
+          <h3 style="margin:0 0 8px 0;font-size:16px;line-height:1.4;font-weight:bold;color:#141C27;">
+            04. 美国新国会1月3日推AI监管议程
+          </h3>
+
+          <p style="margin:0 0 8px 0;font-size:14px;line-height:1.75;color:#2C3642;">
+            第六条，美国2026中期选举民主党拿下两院多数，1月3日就要推AI监管法案。核心焦点直指AI数据中心推高电价，以及巨头影响政策。不管最终签不签，算力账单都可能承压。海外预算记得留余量。
+          </p>
+
+          
+          <p style="margin:0;font-size:13.5px;line-height:1.65;color:#0F2038;background-color:#EFECE3;padding:8px 10px;border-radius:3px;">
+            <strong style="color:#0A6ED1;">实操建议：</strong>海外云部署与AI预算别只盯Token单价，同步预留算力涨价与合规审计余量。
+          </p>
+          
+        </section>
+        
+      </section>
+      
+
+      <!-- 醒目虚线待编辑占位块：人工补充一线体感 -->
+      <section style="background-color:#FBF6EA;border:2px dashed #C89B3C;border-radius:6px;padding:16px 18px;margin:22px 0;">
+        <p style="margin:0 0 8px 0;font-size:15px;font-weight:bold;color:#9A6E14;">
+          ✍️ 今日一线体感（发布前手动补充 2 句）
+        </p>
+        <p style="margin:0;font-size:14px;line-height:1.75;color:#5C4818;">
+          【在此处手写 2~3 句你近期在 SAP 项目、BTP 开发或客户沟通中的真实体感 / 踩坑案例，可大幅提升文章原创质感与读者评论率；发布前请删掉本括号提示。】
+        </p>
+      </section>
+
+      <!-- 文末参考原文清单 -->
+      
+      <section style="background-color:#F5F6F8;border:1px solid #E2E5EA;border-radius:4px;padding:14px 16px;margin-top:20px;">
+        <p style="margin:0 0 10px 0;font-size:13px;font-weight:bold;color:#0F2038;letter-spacing:0.5px;">
+          参考原文清单（可复制至浏览器查证）
+        </p>
+        
+        <p style="margin:6px 0;font-size:12px;line-height:1.55;color:#556070;word-break:break-all;">
+          <strong>[1] Joule Studio推智能体评测</strong>（SAP Community - Technology）<br />https://community.sap.com/t5/technology-blog-posts-by-sap/inside-ai-agent-evaluation-in-joule-studio/ba-p/14548235
+        </p>
+        
+        <p style="margin:6px 0;font-size:12px;line-height:1.55;color:#556070;word-break:break-all;">
+          <strong>[2] SAP拟收购Pigment做自主计划</strong>（SAP News Center）<br />https://news.sap.com/2026/12/sap-to-acquire-pigment-deliver-autonomous-enterprise-planning
+        </p>
+        
+        <p style="margin:6px 0;font-size:12px;line-height:1.55;color:#556070;word-break:break-all;">
+          <strong>[3] BTP用Rust加速CAP热路径</strong>（SAP Community - Technology）<br />https://community.sap.com/t5/technology-blog-posts-by-sap/bringing-rust-to-sap-btp-without-rewriting-your-cap-apps-inside-sap-btp-rs/ba-p/14547202
+        </p>
+        
+        <p style="margin:6px 0;font-size:12px;line-height:1.55;color:#556070;word-break:break-all;">
+          <strong>[4] 索尼改隐私条款拿用户数据训AI</strong>（The Verge AI）<br />https://www.theverge.com/games/1063188/sony-playstation-policy-update-ai-training
+        </p>
+        
+        <p style="margin:6px 0;font-size:12px;line-height:1.55;color:#556070;word-break:break-all;">
+          <strong>[5] Claude内置文档表格PPT套件</strong>（The Verge AI）<br />https://www.theverge.com/ai-artificial-intelligence/1058674/claude-docs-slides-office-suite-ai-slop
+        </p>
+        
+        <p style="margin:6px 0;font-size:12px;line-height:1.55;color:#556070;word-break:break-all;">
+          <strong>[6] 美国新国会1月3日推AI监管议程</strong>（The Verge AI）<br />https://www.theverge.com/policy/1062287/democrats-congress-tech-policy-ai-data-centers
+        </p>
+        
+      </section>
+      
+
+      <p style="margin:18px 0 0 0;font-size:12px;color:#8A94A3;text-align:center;">
+        SAP × AI BRIEFING · 2026.12.29 · NO.029 · 欢迎在评论区聊聊你的一线落地经验
+      </p>
+    </section>
+  </div>
+
+  <script>
+    function showToast(msg) {
+      const el = document.getElementById("copy-toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.style.display = "none";
+      }, 3600);
+    }
+
+    async function copyPlainText(spanId, label) {
+      const text = document.getElementById(spanId).innerText.trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("✅ 已复制公众号" + label + "，直接粘贴即可！");
+      } catch (err) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("✅ 已复制公众号" + label + "！");
+      }
+    }
+
+    async function copyWeChatArticle() {
+      const articleEl = document.getElementById("wechat-article-body");
+      const htmlContent = articleEl.outerHTML;
+      const plainContent = articleEl.innerText;
+
+      // Method 1: Modern rich HTML ClipboardItem (preserves all inline styles cleanly in WeChat MP)
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          const item = new ClipboardItem({
+            "text/html": new Blob([htmlContent], { type: "text/html" }),
+            "text/plain": new Blob([plainContent], { type: "text/plain" })
+          });
+          await navigator.clipboard.write([item]);
+          showToast("✅ 正文富文本已复制（不含工具栏），请到微信公众号后台直接 Ctrl+V / Cmd+V 粘贴！");
+          return;
+        } catch (err) {
+          console.warn("ClipboardItem fallback to selection copy:", err);
+        }
+      }
+
+      // Method 2: Range selection fallback (copies only #wechat-article-body)
+      const range = document.createRange();
+      range.selectNode(articleEl);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.execCommand("copy");
+      selection.removeAllRanges();
+      showToast("✅ 正文富文本已复制（兼容模式），请到公众号后台直接粘贴！");
+    }
+  </script>
+</body>
+</html>
