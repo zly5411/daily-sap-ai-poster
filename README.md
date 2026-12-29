@@ -1,8 +1,8 @@
 # daily-sap-ai-poster
 
-每日 **SAP × 全球 AI** 中文高清资讯海报自动生成与微信推送工具（MVP）。
+每日 **SAP × 全球 AI** 中文高清资讯海报与 9:16 口播短视频自动生成 + 微信推送工具。
 
-流程：**抓取最新 SAP & 全球 AI RSS 资讯 → Gemini API 结构化中文提炼（Pydantic Schema）→ Jinja2 + Playwright 无头 Chromium 渲染 1080×1440 (`2x`) 高清 PNG 海报 → 自动推送到个人微信 / 企业微信**。
+流程：**抓取最新 SAP & 全球 AI RSS 资讯 → Gemini API 结构化中文提炼（Pydantic Schema）→ Playwright 渲染 1080×1440 (`2x`) 高清海报 + 1080×1920 竖屏口播短视频（`edge-tts` / Gemini TTS + FFmpeg 动态中文字幕）→ 自动推送到个人微信 / 企业微信**。
 
 ---
 
@@ -11,96 +11,83 @@
 ```text
 daily-sap-ai-poster/
 ├── .github/workflows/
-│   └── daily-poster.yml      # GitHub Actions 每天北京时间 08:00 定时生成 + 微信推送
+│   └── daily-poster.yml      # GitHub Actions 每天北京时间 07:17 避峰定时运行 + 微信推送
 ├── .env.example              # 环境变量配置模板
-├── requirements.txt          # Python 依赖（使用官方 google-genai）
+├── requirements.txt          # Python 依赖（google-genai, playwright, edge-tts 等）
 ├── main.py                   # 统一命令行入口
 ├── config/
 │   └── sources.json          # SAP & 全球 AI RSS 源清单（预留 Brave Search 扩展位）
 ├── data/
 │   └── seen_urls.json        # 本地 URL 去重记录（运行后自动生成）
 ├── src/
-│   ├── models.py             # Pydantic 数据模型（含 video_hook 预留字段）
+│   ├── models.py             # Pydantic 数据模型（含 url、video_hook、spoken_script）
 │   ├── fetcher.py            # RSS 抓取、48h 时间窗口回退、去重与可扩展 Provider 接口
 │   ├── summarizer.py         # Gemini Interactions API 结构化输出 + --mock 样例
-│   ├── renderer.py           # 跨平台中文字体检测 + Jinja2 + Playwright 2x 截图
-│   └── notifier.py           # 个人微信（PushPlus / Server酱）与企业微信机器人推送
+│   ├── renderer.py           # 跨平台中文字体检测 + Jinja2 + Playwright 2x 海报截图
+│   ├── video_generator.py    # 9:16 竖屏分镜 + edge-tts / Gemini TTS + FFmpeg 字幕合成
+│   └── notifier.py           # 个人微信（PushPlus / Server酱）与企业微信推送（含原文链接与视频链接）
 ├── templates/
-│   └── poster.html           # 现代科技杂志风（深蓝 × 暖白）3:4 竖版海报模板
+│   ├── poster.html           # 现代科技杂志风（深蓝 × 暖白）3:4 竖版海报模板
+│   └── video_slide.html      # 9:16 竖屏口播短视频分镜模板（适配视频号/抖音/小红书）
 └── output/
-    └── YYYY-MM-DD/           # 每日归档（briefing.json / poster.html / poster.png）
+    └── YYYY-MM-DD/           # 每日归档（briefing.json / poster.html / poster.png / daily_video.mp4）
 ```
 
 ---
 
 ## 零服务器自动部署：GitHub Actions 每日定时推送
 
-无需购买 24 小时云服务器，仓库已内置 [daily-poster.yml](.github/workflows/daily-poster.yml)（默认每天**北京时间 08:00** 自动运行）：
+仓库已内置 [daily-poster.yml](.github/workflows/daily-poster.yml)：
+* 默认每天 **北京时间 07:17**（`cron: "17 23 * * *"`，主动避开全球整点及 UTC `00:00` 拥堵高峰）自动触发；
+* 自动生成高清海报 + 9:16 口播短视频（默认使用免费 `edge-tts`，**0 新增 Gemini API 额度消耗**）；
+* 短视频自动上传至滚动 GitHub Release `latest-video`（仅保留最近 7 天，不撑大 Git 仓库），并在微信推送中附带一键下载链接。
 
-### 1. 配置 GitHub Secrets
+### 1. 配置 GitHub Secrets / Variables
 
-打开 GitHub 仓库 → **Settings → Secrets and variables → Actions → New repository secret**，添加：
+打开 GitHub 仓库 → **Settings → Secrets and variables → Actions**：
+
+**Secrets（密钥）**：
 
 | Secret 名称 | 是否必填 | 说明 |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | 必填（正式运行） | Google AI Studio 获取的 Gemini API Key |
-| `PUSHPLUS_TOKEN` | 推荐（个人微信） | 微信扫码登录 [PushPlus](https://www.pushplus.plus) 获取 Token，直接推送到个人微信（含高清海报图 + 文字简报） |
+| `PUSHPLUS_TOKEN` | 推荐（个人微信） | 微信扫码登录 [PushPlus](https://www.pushplus.plus) 获取 Token |
 | `SERVERCHAN_SENDKEY` | 可选（个人微信） | [Server酱](https://sct.ftqq.com) SendKey |
-| `WECOM_WEBHOOK_URL` | 可选（原图直发） | 企业微信群机器人 Webhook，直接推送 `2160×2880` PNG 原图 + Markdown 摘要 |
-| `GEMINI_MODEL` | 可选 | 默认 `gemini-helium`（无需填写） |
+| `WECOM_WEBHOOK_URL` | 可选（原图直发） | 企业微信群机器人 Webhook |
 
-> 提示：若使用 `PUSHPLUS_TOKEN` / `SERVERCHAN_SENDKEY` 在微信内直接加载高清海报大图，建议保持仓库为 **Public**，以便通过 jsDelivr CDN 加速国内访问 `latest/poster.png`；若使用私有仓库，推荐使用 `WECOM_WEBHOOK_URL`（或企业微信个人版 + 微信插件）原图直发。
+**Variables（可选，按需切换配音引擎）**：
 
-### 2. 手动一键测试
+| Variable 名称 | 默认值 | 说明 |
+| --- | --- | --- |
+| `TTS_PROVIDER` | `edge` | `edge`（免费微软神经语音，0 额度）或 `gemini`（走 `GEMINI_API_KEY`） |
+| `EDGE_TTS_VOICE` | `zh-CN-YunyangNeural` | 免费中文新闻主播男声（也可换 `zh-CN-XiaoxiaoNeural` 女声） |
+| `GEMINI_TTS_MODEL` | `gemini-3.8-flash-lite-tts` | `TTS_PROVIDER=gemini` 时使用的 Gemini TTS 模型 |
 
-进入仓库 **Actions → Daily SAP x AI Poster → Run workflow**：
-* 首次测试可勾选 `mock = true`（不消耗 Gemini API），验证中文排版与微信推送是否畅通；
-* 确认收到推送后，后续每天早上 08:00 会自动执行，并把 `data/seen_urls.json` 去重记录自动回写仓库。
+### 2. 手动测试与临时开关
+* **手动测试**：进入仓库 **Actions → Daily SAP x AI Poster → Run workflow**，可按需勾选 `mock`、`no_dedup`、`with_video`。
+* **随时暂停**：在同一页面点击右上角 `...` → **Disable workflow** 即可关闭定时推送。
 
 ---
 
 ## 本地运行指南
 
-### 1. 创建虚拟环境并安装依赖
-
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
 playwright install chromium
-```
+# Linux 还需安装中文字体与 FFmpeg：
+# sudo apt-get update && sudo apt-get install -y fonts-noto-cjk ffmpeg
 
-> **Linux 中文字体说明**：若在无桌面环境的 Linux 服务器运行，请安装 Noto CJK 字体避免乱码：
-> ```bash
-> sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
-> ```
-
-### 2. 配置环境变量
-
-```bash
 cp .env.example .env
-# 编辑 .env，填入 GEMINI_API_KEY（及可选的 PUSHPLUS_TOKEN）
+# 编辑 .env 填入 GEMINI_API_KEY
+
+# 1) Mock 模式生成海报 + 9:16 口播短视频（免 API）
+python main.py --mock --with-video
+
+# 2) 完整流程（抓取 -> Gemini 提炼 -> 海报 + 短视频 -> 微信推送）
+python main.py --with-video
+
+# 3) 切换为 Gemini TTS 配音
+python main.py --with-video --tts-provider gemini
 ```
-
-### 3. 运行命令
-
-```bash
-# 1) Mock 模式（不消耗 API，不发微信，快速调试排版）
-python main.py --mock
-
-# 2) 完整流程（抓取 -> Gemini 提炼 -> 出图 -> 微信推送）
-python main.py
-
-# 3) 忽略历史去重（方便当天多次重跑测试）
-python main.py --no-dedup
-
-# 4) 仅重发微信推送（基于当日已生成的 output/YYYY-MM-DD/）
-python main.py --notify-only
-```
-
----
-
-## 扩展预留
-
-1. **外部实时搜索源**：`src/fetcher.py` 已抽象 `NewsSourceProvider` 基类并预留 `BraveSearchNewsProvider`；在 `config/sources.json` 开启 `search_providers.brave_search.enabled` 并设置 `BRAVE_SEARCH_API_KEY` 即可补充实时新闻。
-2. **短视频自动合成**：每日产物 `output/YYYY-MM-DD/briefing.json` 已内置 `video_hook` 口播开场白及结构化条目，后续可直接新增 `src/video_generator.py` 消费该 JSON 和 `poster.png`。

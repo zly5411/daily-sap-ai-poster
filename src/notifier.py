@@ -28,7 +28,11 @@ def _safe_http_url(url: str | None) -> str | None:
     return None
 
 
-def _build_pushplus_html(briefing: DailyBriefing, poster_url: str | None) -> str:
+def _build_pushplus_html(
+    briefing: DailyBriefing,
+    poster_url: str | None,
+    video_url: str | None = None,
+) -> str:
     """Build clean HTML content optimized for WeChat PushPlus viewing."""
     parts: list[str] = []
 
@@ -36,13 +40,25 @@ def _build_pushplus_html(briefing: DailyBriefing, poster_url: str | None) -> str
     if safe_poster:
         escaped_poster = html.escape(safe_poster, quote=True)
         parts.append(
-            f'<p style="text-align:center;margin:0 0 14px 0;">'
+            f'<p style="text-align:center;margin:0 0 12px 0;">'
             f'<a href="{escaped_poster}" target="_blank">'
             f'<img src="{escaped_poster}" alt="SAP x AI 每日海报" '
             f'style="max-width:100%;border-radius:6px;border:1px solid #e2ddd2;" />'
             f"</a></p>"
-            f'<p style="text-align:center;font-size:12px;color:#666;margin:0 0 16px 0;">'
+            f'<p style="text-align:center;font-size:12px;color:#666;margin:0 0 12px 0;">'
             f'长按图片或<a href="{escaped_poster}" style="color:#0A6ED1;">点击查看 2x 高清原图</a></p>'
+        )
+
+    safe_video = _safe_http_url(video_url)
+    if safe_video:
+        escaped_video = html.escape(safe_video, quote=True)
+        parts.append(
+            f'<div style="text-align:center;margin:0 0 16px 0;">'
+            f'<a href="{escaped_video}" target="_blank" '
+            f'style="display:inline-block;background:#0F2038;color:#E7C87E;'
+            f'padding:9px 18px;border-radius:6px;text-decoration:none;'
+            f'font-size:13px;font-weight:bold;border:1px solid #C89B3C;">'
+            f"▶ 下载今日 9:16 口播短视频 (MP4)</a></div>"
         )
 
     parts.append(
@@ -101,7 +117,11 @@ def _build_pushplus_html(briefing: DailyBriefing, poster_url: str | None) -> str
     return "".join(parts)
 
 
-def _build_markdown(briefing: DailyBriefing, poster_url: str | None) -> str:
+def _build_markdown(
+    briefing: DailyBriefing,
+    poster_url: str | None,
+    video_url: str | None = None,
+) -> str:
     """Build concise Markdown summary for ServerChan or WeCom text cards."""
     lines = [
         f"## {briefing.headline}",
@@ -110,7 +130,14 @@ def _build_markdown(briefing: DailyBriefing, poster_url: str | None) -> str:
     ]
     safe_poster = _safe_http_url(poster_url)
     if safe_poster:
-        lines.extend([f"![每日高清海报]({safe_poster})", f"[点击保存 2x 高清原图]({safe_poster})", ""])
+        lines.extend([f"![每日高清海报]({safe_poster})", f"[点击保存 2x 高清原图]({safe_poster})"])
+
+    safe_video = _safe_http_url(video_url)
+    if safe_video:
+        lines.append(f"[▶ 下载今日 9:16 口播短视频 (MP4)]({safe_video})")
+
+    if safe_poster or safe_video:
+        lines.append("")
 
     def _format_item(item) -> str:
         safe_link = _safe_http_url(getattr(item, "url", ""))
@@ -142,13 +169,14 @@ def send_pushplus(
     token: str,
     briefing: DailyBriefing,
     poster_url: str | None = None,
+    video_url: str | None = None,
 ) -> bool:
-    """Send daily briefing + poster preview to Personal WeChat via PushPlus."""
+    """Send daily briefing + poster preview + video link to Personal WeChat via PushPlus."""
     title = f"SAP×AI日报 {briefing.date_str} | {briefing.headline}"
     payload = {
         "token": token,
         "title": title[:100],
-        "content": _build_pushplus_html(briefing, poster_url),
+        "content": _build_pushplus_html(briefing, poster_url, video_url),
         "template": "html",
     }
     try:
@@ -169,13 +197,14 @@ def send_serverchan(
     sendkey: str,
     briefing: DailyBriefing,
     poster_url: str | None = None,
+    video_url: str | None = None,
 ) -> bool:
-    """Send daily briefing + poster link to Personal WeChat via ServerChan."""
+    """Send daily briefing + poster/video links to Personal WeChat via ServerChan."""
     title = f"SAP×AI日报 {briefing.date_str} | {briefing.headline}"
     url = f"https://sctapi.ftqq.com/{sendkey}.send"
     payload = {
         "title": title[:32],
-        "desp": _build_markdown(briefing, poster_url),
+        "desp": _build_markdown(briefing, poster_url, video_url),
     }
     try:
         resp = httpx.post(url, data=payload, timeout=20.0)
@@ -196,14 +225,17 @@ def send_wecom_webhook(
     briefing: DailyBriefing,
     png_path: Path,
     poster_url: str | None = None,
+    video_url: str | None = None,
 ) -> bool:
     """Send both high-res PNG image (raw upload) and Markdown summary via WeCom Webhook."""
     ok = True
     try:
-        # 1. Send Markdown summary
         md_resp = httpx.post(
             webhook_url,
-            json={"msgtype": "markdown", "markdown": {"content": _build_markdown(briefing, poster_url)}},
+            json={
+                "msgtype": "markdown",
+                "markdown": {"content": _build_markdown(briefing, poster_url, video_url)},
+            },
             timeout=20.0,
         )
         md_resp.raise_for_status()
@@ -212,7 +244,6 @@ def send_wecom_webhook(
             logger.warning("企业微信 Markdown 推送异常: %s", md_data)
             ok = False
 
-        # 2. Send original PNG image directly (if <= 2MB)
         if png_path.exists():
             raw_bytes = png_path.read_bytes()
             if len(raw_bytes) <= WECOM_IMAGE_MAX_BYTES:
@@ -244,12 +275,14 @@ def dispatch_notifications(
     briefing: DailyBriefing,
     png_path: Path,
     poster_url: str | None = None,
+    video_url: str | None = None,
 ) -> int:
     """Dispatch notifications to all configured WeChat/WeCom channels.
 
     Returns the number of channels that succeeded.
     """
-    resolved_url = (poster_url or os.getenv("POSTER_PUBLIC_URL", "")).strip() or None
+    resolved_poster = (poster_url or os.getenv("POSTER_PUBLIC_URL", "")).strip() or None
+    resolved_video = (video_url or os.getenv("VIDEO_PUBLIC_URL", "")).strip() or None
     pushplus_token = os.getenv("PUSHPLUS_TOKEN", "").strip()
     serverchan_key = os.getenv("SERVERCHAN_SENDKEY", "").strip()
     wecom_webhook = os.getenv("WECOM_WEBHOOK_URL", "").strip()
@@ -260,11 +293,13 @@ def dispatch_notifications(
         return 0
 
     sent_count = 0
-    if pushplus_token and send_pushplus(pushplus_token, briefing, resolved_url):
+    if pushplus_token and send_pushplus(pushplus_token, briefing, resolved_poster, resolved_video):
         sent_count += 1
-    if serverchan_key and send_serverchan(serverchan_key, briefing, resolved_url):
+    if serverchan_key and send_serverchan(serverchan_key, briefing, resolved_poster, resolved_video):
         sent_count += 1
-    if wecom_webhook and send_wecom_webhook(wecom_webhook, briefing, png_path, resolved_url):
+    if wecom_webhook and send_wecom_webhook(
+        wecom_webhook, briefing, png_path, resolved_poster, resolved_video
+    ):
         sent_count += 1
 
     return sent_count

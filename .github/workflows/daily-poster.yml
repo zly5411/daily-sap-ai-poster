@@ -2,12 +2,12 @@ name: Daily SAP x AI Poster
 
 on:
   schedule:
-    # 每天 UTC 00:00 = 北京时间 08:00 自动触发
-    - cron: "0 0 * * *"
+    # 每天 UTC 23:17 = 北京时间次日 07:17（避开全球整点及 UTC 00:00 拥堵高峰，约 07:20~07:30 送达）
+    - cron: "17 23 * * *"
   workflow_dispatch:
     inputs:
       mock:
-        description: "使用 --mock 样例数据测试排版与微信推送（不消耗 Gemini API）"
+        description: "使用 --mock 样例数据测试排版、短视频与微信推送（不消耗 Gemini API）"
         required: false
         default: false
         type: boolean
@@ -15,6 +15,11 @@ on:
         description: "忽略历史去重记录（适合当天多次测试）"
         required: false
         default: false
+        type: boolean
+      with_video:
+        description: "同时合成 9:16 口播短视频（默认开启，走免费 edge-tts，0 新增 API 额度）"
+        required: false
+        default: true
         type: boolean
 
 permissions:
@@ -36,10 +41,10 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install Chinese fonts (Noto CJK)
+      - name: Install Chinese fonts (Noto CJK) and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk ffmpeg
 
       - name: Install Python dependencies and Playwright Chromium
         run: |
@@ -53,12 +58,16 @@ jobs:
           echo "RUN_DATE=${RUN_DATE}" >> "$GITHUB_ENV"
           echo "Run date (Asia/Shanghai): ${RUN_DATE}"
 
-      - name: Generate daily briefing and 2x PNG poster
+      - name: Generate daily briefing, 2x PNG poster, and 9:16 short video
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
           POSTER_START_DATE: ${{ vars.POSTER_START_DATE || '2026-12-01' }}
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
+          TTS_PROVIDER: ${{ vars.TTS_PROVIDER || 'edge' }}
+          EDGE_TTS_VOICE: ${{ vars.EDGE_TTS_VOICE || 'zh-CN-YunyangNeural' }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts' }}
+          GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE || 'Kore' }}
         run: |
           ARGS="--date ${RUN_DATE} --sync-latest --skip-notify"
           if [ "${{ inputs.mock }}" = "true" ]; then
@@ -66,6 +75,9 @@ jobs:
           fi
           if [ "${{ inputs.no_dedup }}" = "true" ]; then
             ARGS="${ARGS} --no-dedup"
+          fi
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.with_video }}" != "false" ]; then
+            ARGS="${ARGS} --with-video --video-optional"
           fi
           python main.py ${ARGS}
 
@@ -89,15 +101,52 @@ jobs:
           echo "POSTER_URL=${POSTER_URL}" >> "$GITHUB_ENV"
           echo "Poster CDN URL: ${POSTER_URL}"
 
+      - name: Publish MP4 video to rolling GitHub Release (no Git bloat)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VIDEO_SRC="output/${RUN_DATE}/daily_video.mp4"
+          if [ ! -f "${VIDEO_SRC}" ]; then
+            echo "No daily_video.mp4 generated; skipping Release upload."
+            echo "VIDEO_URL=" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          ASSET_NAME="sap-ai-daily-${RUN_DATE}.mp4"
+          cp "${VIDEO_SRC}" "/tmp/${ASSET_NAME}"
+
+          if ! gh release view latest-video >/dev/null 2>&1; then
+            gh release create latest-video \
+              --title "Latest Daily SAP x AI Short Videos" \
+              --notes "自动托管最近 7 天生成的 9:16 竖屏口播短视频（不占用 Git 历史体积）。"
+          fi
+
+          gh release upload latest-video "/tmp/${ASSET_NAME}" --clobber
+
+          # Prune older MP4 assets on latest-video release, keeping the newest 7
+          OLD_ASSETS=$(gh release view latest-video --json assets --jq '[.assets | sort_by(.updatedAt) | reverse | .[7:][].name] | .[]')
+          for old in ${OLD_ASSETS}; do
+            echo "Pruning old release asset: ${old}"
+            gh release delete-asset latest-video "${old}" --yes || true
+          done
+
+          VIDEO_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-video/${ASSET_NAME}"
+          echo "VIDEO_URL=${VIDEO_URL}" >> "$GITHUB_ENV"
+          echo "Video Release URL: ${VIDEO_URL}"
+
       - name: Send WeChat / WeCom notifications
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
           WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
         run: |
-          python main.py --notify-only --date "${RUN_DATE}" --poster-url "${POSTER_URL}"
+          NOTIFY_ARGS="--notify-only --date ${RUN_DATE} --poster-url ${POSTER_URL}"
+          if [ -n "${VIDEO_URL}" ]; then
+            NOTIFY_ARGS="${NOTIFY_ARGS} --video-url ${VIDEO_URL}"
+          fi
+          python main.py ${NOTIFY_ARGS}
 
-      - name: Upload daily poster artifact
+      - name: Upload daily poster and video artifact
         uses: actions/upload-artifact@v4
         with:
           name: sap-ai-poster-${{ env.RUN_DATE }}

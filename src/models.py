@@ -42,6 +42,10 @@ class BriefingItem(BaseModel):
         default="",
         description="该条资讯对应的原始新闻完整 URL，必须原样复制自输入候选资讯的链接字段，严禁编造或改写。",
     )
+    spoken_script: str = Field(
+        default="",
+        description="供短视频主播朗读的一句自然口语化简体中文播报词（28~42字，不要带编号或生硬括号，读起来顺口）。",
+    )
 
 
 class DailyBriefing(BaseModel):

@@ -31,7 +31,8 @@ SYSTEM_INSTRUCTION = """你是一位资深的企业级数字化与全球 AI 科�
    - summary：45 字以内，直接讲清“发生了什么变化 + 对企业/开发者的核心影响”
    - source：原始信息来源名称
    - url：必须原样复制对应候选资讯提供的“链接”完整 URL（严禁编造、截断或修改）
-4. 全球 AI 速递（ai_items）：严格精选 3 条最具影响力的全球 AI 动态，结构与字数要求同上（同样必须原样保留每条的 url 链接）。
+   - spoken_script：一句 28~42 字自然流畅的中文主播口播台词（供短视频配音使用，读起来顺口、有节奏感）
+4. 全球 AI 速递（ai_items）：严格精选 3 条最具影响力的全球 AI 动态，结构与字数要求同上（同样必须原样保留每条的 url 链接并填写 spoken_script）。
 5. 每日观察（daily_insight）：一句 50 字以内的深度点评，尽量把全球 AI 技术趋势与企业级落地视角（如 ERP、流程自动化、数据治理）串联起来。
 6. 短视频口播开场（video_hook）：一句 30 字以内自然流畅、有节奏感的口播开场白，用于后续短视频自动合成。
 7. 事实约束：严格基于输入候选资讯提炼，不编造未出现的数据、日期或产品发布；若某条候选资讯信息重复，请合并或选择信源更权威的一条。
@@ -142,6 +143,7 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 summary="新增财务对账与供应链异常处置 Agent，可在 S/4HANA 与第三方系统间自动完成审批闭环。",
                 source="SAP News Center",
                 url="https://news.sap.com/",
+                spoken_script="先看 SAP 动态。Joule 正在向跨模块多智能体协同升级，新增财务对账和供应链异常处理能力，能跨系统自动跑通审批闭环。",
             ),
             BriefingItem(
                 tag="SAP BTP",
@@ -149,6 +151,7 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 summary="推出统一提示词版本审计与 Token 预算配额控制，帮助企业合规接入多家主流 LLM。",
                 source="SAP Community",
                 url="https://community.sap.com/",
+                spoken_script="第二条来自 SAP BTP。AI Core 强化了提示词审计与 Token 预算控制，让企业在接入多家大模型时更合规、也更省钱。",
             ),
             BriefingItem(
                 tag="Clean Core",
@@ -156,6 +159,7 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 summary="利用代码大模型识别传统 ABAP 客制化依赖，缩短 RISE with SAP 升级评估周期。",
                 source="SAP Developers",
                 url="https://developers.sap.com/",
+                spoken_script="在 Clean Core 方向，S/4HANA Cloud 推出了代码大模型评估工具，自动梳理老旧 ABAP 客制化，显著加快升级节奏。",
             ),
         ],
         ai_items=[
@@ -165,6 +169,7 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 summary="多步骤工具调用与沙箱执行趋于标准化，企业复杂工作流的端到端自动化门槛显著降低。",
                 source="TechCrunch AI",
                 url="https://techcrunch.com/category/artificial-intelligence/",
+                spoken_script="再看全球 AI 速递。主流大模型厂商正加速统一长程自主任务协议，复杂企业流程的端到端自动化门槛正在大幅降低。",
             ),
             BriefingItem(
                 tag="LLM",
@@ -172,6 +177,7 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 summary="在代码生成与结构化数据抽取任务中保持高精度，同时将推理延迟和调用成本压低一半。",
                 source="The Verge AI",
                 url="https://www.theverge.com/ai-artificial-intelligence",
+                spoken_script="同时，新一代轻量化推理模型在代码与结构化抽取上保持高精度，延迟和成本却直接砍半，更适合日常高频生产。",
             ),
             BriefingItem(
                 tag="Enterprise AI",
@@ -179,6 +185,7 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 summary="调研显示超六成 CIO 优先投资客服、财务与 ERP 流程自动化，减少通用对话试点支出。",
                 source="Google AI Blog",
                 url="https://blog.google/technology/ai/",
+                spoken_script="此外最新调研显示，超六成企业 CIO 已把预算集中投向财务、客服和 ERP 自动化，不再为泛泛的聊天试点买单。",
             ),
         ],
         daily_insight="前沿大模型正从“问答助手”演进为“业务执行体”，谁能先把 Clean Core 数据底座与 Agent 权限治理跑通，谁就能率先兑现企业级 AI 红利。",

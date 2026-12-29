@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, initial-scale=1.0" />
+  <title>Video Slide - {{ slide.kind }}</title>
+  <style>
+    :root {
+      --navy-950: #0A1525;
+      --navy-900: #0F2038;
+      --navy-800: #183254;
+      --sap-blue: #0A6ED1;
+      --sap-blue-soft: #EBF3FC;
+      --ai-indigo: #1D4E89;
+      --ai-indigo-soft: #EDF2F8;
+      --gold: #C89B3C;
+      --gold-light: #E8CA82;
+      --paper: #F5F2EB;
+      --card: #FFFFFF;
+      --border: #E2DDD2;
+      --border-strong: #CEC7B7;
+      --ink-primary: #141C27;
+      --ink-secondary: #3E4B5C;
+      --ink-muted: #768291;
+      --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "Hiragino Sans GB", "WenQuanYi Zen Hei", sans-serif;
+      --font-serif: "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+      --font-mono: "SFMono-Regular", Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* ==================== Common Layout ==================== */
+    .canvas {
+      width: 1080px;
+      height: 1920px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top bar shared across story slides */
+    .top-bar {
+      padding: 66px 76px 28px 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .brand-tag {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+
+    .brand-tag .x {
+      color: var(--gold);
+    }
+
+    .top-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      letter-spacing: 0.06em;
+    }
+
+    .pill {
+      padding: 5px 14px;
+      border: 1.5px solid var(--gold);
+      color: var(--gold-light);
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.1em;
+    }
+
+    /* Progress bar along very top */
+    .progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      display: flex;
+      gap: 6px;
+      padding: 0 8px;
+    }
+
+    .canvas.light .progress-track {
+      background: rgba(15, 32, 56, 0.08);
+    }
+
+    .progress-seg {
+      flex: 1;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .canvas.light .progress-seg {
+      background: rgba(15, 32, 56, 0.12);
+    }
+
+    .progress-seg.done {
+      background: var(--gold);
+    }
+
+    .progress-seg.active {
+      background: var(--sap-blue);
+    }
+
+    .canvas.dark .progress-seg.active {
+      background: #FFFFFF;
+    }
+
+    /* Safe subtitle dock reserve at bottom (y: 1470 - 1920) */
+    .subtitle-safe-zone {
+      height: 410px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0 76px 56px 76px;
+    }
+
+    .footer-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 20px;
+      letter-spacing: 0.06em;
+      color: rgba(247, 245, 240, 0.56);
+    }
+
+    .canvas.light .footer-line {
+      border-top-color: var(--border-strong);
+      color: var(--ink-muted);
+    }
+
+    /* ==================== INTRO / COVER SLIDE ==================== */
+    .canvas.intro {
+      background-color: var(--navy-900);
+      color: #F7F5F0;
+    }
+
+    .intro::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 420px;
+      height: 420px;
+      border-left: 1px solid rgba(200, 155, 60, 0.16);
+      border-bottom: 1px solid rgba(200, 155, 60, 0.16);
+      pointer-events: none;
+    }
+
+    .intro-body {
+      flex: 1;
+      padding: 60px 76px 20px 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 36px;
+    }
+
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--gold-light);
+    }
+
+    .kicker::before {
+      content: "";
+      display: inline-block;
+      width: 44px;
+      height: 3px;
+      background-color: var(--gold);
+    }
+
+    .intro-headline {
+      font-size: 74px;
+      font-weight: 700;
+      line-height: 1.24;
+      color: #FFFFFF;
+      letter-spacing: 0.01em;
+    }
+
+    .intro-sub {
+      font-size: 32px;
+      line-height: 1.55;
+      color: rgba(247, 245, 240, 0.8);
+      padding-left: 24px;
+      border-left: 5px solid var(--sap-blue);
+    }
+
+    .intro-toc {
+      margin-top: 18px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 30px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .toc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 26px;
+    }
+
+    .toc-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+
+    .toc-badge {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      padding: 4px 12px;
+      background: var(--sap-blue);
+      color: #FFFFFF;
+    }
+
+    .toc-badge.ai {
+      background: var(--gold);
+      color: var(--navy-950);
+    }
+
+    .toc-count {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      color: rgba(247, 245, 240, 0.62);
+    }
+
+    /* ==================== STORY SLIDE (SAP / AI) ==================== */
+    .canvas.story {
+      background-color: var(--paper);
+      color: var(--ink-primary);
+    }
+
+    .story .top-bar {
+      background-color: var(--navy-900);
+      color: #F7F5F0;
+      border-bottom: 5px solid var(--gold);
+    }
+
+    .story-body {
+      flex: 1;
+      padding: 46px 76px 16px 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 32px;
+    }
+
+    .section-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 3px solid var(--navy-900);
+    }
+
+    .section-left {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+    }
+
+    .section-code {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      padding: 5px 14px;
+      background-color: var(--sap-blue);
+      color: #FFFFFF;
+    }
+
+    .canvas.ai-theme .section-code {
+      background-color: var(--navy-900);
+    }
+
+    .section-name {
+      font-size: 38px;
+      font-weight: 700;
+      color: var(--navy-950);
+      letter-spacing: 0.04em;
+    }
+
+    .section-en {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+    }
+
+    .story-card {
+      background-color: var(--card);
+      border: 1.5px solid var(--border);
+      border-top: 8px solid var(--sap-blue);
+      padding: 54px 52px 58px 52px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      box-shadow: 0 18px 40px rgba(15, 32, 56, 0.06);
+    }
+
+    .canvas.ai-theme .story-card {
+      border-top-color: var(--navy-900);
+    }
+
+    .story-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .story-tag-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .story-num {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--border-strong);
+    }
+
+    .story-tag {
+      font-size: 24px;
+      font-weight: 700;
+      padding: 8px 20px;
+      background-color: var(--sap-blue-soft);
+      color: var(--sap-blue);
+      border: 1.5px solid rgba(10, 110, 209, 0.25);
+    }
+
+    .canvas.ai-theme .story-tag {
+      background-color: var(--ai-indigo-soft);
+      color: var(--navy-900);
+      border-color: rgba(15, 32, 56, 0.22);
+    }
+
+    .story-source {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .story-title {
+      font-size: 54px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ink-primary);
+      letter-spacing: 0.01em;
+    }
+
+    .story-divider {
+      width: 96px;
+      height: 4px;
+      background-color: var(--gold);
+    }
+
+    .story-summary {
+      font-size: 36px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      font-weight: 400;
+    }
+
+    .story-outline {
+      background: #ECE8DE;
+      border: 1px solid var(--border-strong);
+      padding: 24px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .outline-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .outline-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 24px;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+
+    .outline-item.current {
+      color: var(--navy-950);
+      font-weight: 700;
+    }
+
+    .outline-dot {
+      width: 10px;
+      height: 10px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .outline-item.current .outline-dot {
+      background: var(--sap-blue);
+    }
+
+    .canvas.ai-theme .outline-item.current .outline-dot {
+      background: var(--navy-900);
+    }
+
+    /* ==================== OUTRO / INSIGHT SLIDE ==================== */
+    .canvas.outro {
+      background-color: var(--navy-900);
+      color: #F7F5F0;
+    }
+
+    .outro-body {
+      flex: 1;
+      padding: 50px 76px 20px 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 44px;
+    }
+
+    .insight-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(200, 155, 60, 0.4);
+      border-left: 8px solid var(--gold);
+      padding: 54px 52px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .insight-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .insight-title-cn {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--gold-light);
+    }
+
+    .insight-title-en {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      letter-spacing: 0.14em;
+      color: rgba(247, 245, 240, 0.5);
+    }
+
+    .insight-quote {
+      font-family: var(--font-serif);
+      font-size: 46px;
+      line-height: 1.6;
+      color: #FFFFFF;
+      font-weight: 500;
+    }
+
+    .outro-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 26px 34px;
+      background: rgba(10, 110, 209, 0.18);
+      border: 1px solid rgba(10, 110, 209, 0.45);
+      font-size: 26px;
+      color: #E8F1FC;
+    }
+
+    .outro-cta strong {
+      color: #FFFFFF;
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas {{ slide.theme_class }}">
+    <!-- Top Progress Bar -->
+    <div class="progress-track">
+      {% for i in range(total_slides) %}
+      <div class="progress-seg {% if i < slide_index %}done{% elif i == slide_index %}active{% endif %}"></div>
+      {% endfor %}
+    </div>
+
+    <!-- Header Bar -->
+    <header class="top-bar">
+      <div class="brand-tag">SAP <span class="x">×</span> AI BRIEFING</div>
+      <div class="top-meta">
+        <span>{{ briefing.date_str }} · {{ weekday_cn }}</span>
+        <span class="pill">{{ issue_no }}</span>
+      </div>
+    </header>
+
+    {% if slide.kind == "intro" %}
+    <section class="intro-body">
+      <div class="kicker">DAILY DISPATCH · 每日一分钟速览</div>
+      <h1 class="intro-headline">{{ briefing.headline }}</h1>
+      <p class="intro-sub">{{ briefing.video_hook }}</p>
+
+      <div class="intro-toc">
+        <div class="toc-row">
+          <div class="toc-left">
+            <span class="toc-badge">01</span>
+            <span>SAP 焦点 · 企业数字化核心动态</span>
+          </div>
+          <span class="toc-count">{{ briefing.sap_items | length }} STORIES</span>
+        </div>
+        <div class="toc-row">
+          <div class="toc-left">
+            <span class="toc-badge ai">02</span>
+            <span>全球 AI 速递 · 前沿趋势与产业信号</span>
+          </div>
+          <span class="toc-count">{{ briefing.ai_items | length }} STORIES</span>
+        </div>
+      </div>
+    </section>
+
+    {% elif slide.kind in ("sap", "ai") %}
+    {% set section_items = briefing.sap_items if slide.kind == "sap" else briefing.ai_items %}
+    <section class="story-body">
+      <div class="section-banner">
+        <div class="section-left">
+          <span class="section-code">{{ slide.section_code }}</span>
+          <h2 class="section-name">{{ slide.section_title }}</h2>
+        </div>
+        <span class="section-en">{{ slide.section_en }}</span>
+      </div>
+
+      <article class="story-card">
+        <div class="story-meta-row">
+          <div class="story-tag-group">
+            <span class="story-num">{{ slide.item_num }}</span>
+            <span class="story-tag">{{ slide.item.tag }}</span>
+          </div>
+          <span class="story-source">{{ slide.item.source }}</span>
+        </div>
+
+        <h1 class="story-title">{{ slide.item.title }}</h1>
+        <div class="story-divider"></div>
+        <p class="story-summary">{{ slide.item.summary }}</p>
+      </article>
+
+      <div class="story-outline">
+        <div class="outline-head">
+          <span>{{ slide.section_title }} · 本期导览</span>
+          <span>{{ slide_index + 1 }} / {{ total_slides }}</span>
+        </div>
+        {% for entry in section_items %}
+        <div class="outline-item {% if entry.title == slide.item.title %}current{% endif %}">
+          <span class="outline-dot"></span>
+          <span>{{ "%02d" | format(loop.index) }} · {{ entry.title }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% else %}
+    <section class="outro-body">
+      <div class="kicker">CLOSING INSIGHT · 每日收尾观察</div>
+      <div class="insight-card">
+        <div class="insight-heading">
+          <span class="insight-title-cn">每日观察</span>
+          <span class="insight-title-en">DAILY INSIGHT</span>
+        </div>
+        <p class="insight-quote">{{ briefing.daily_insight }}</p>
+      </div>
+
+      <div class="outro-cta">
+        <span><strong>SAP × 全球 AI 每日简报</strong> · 关注获取明日早报</span>
+        <span style="font-family: var(--font-mono); color: #E8CA82;">{{ issue_no }}</span>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Bottom Subtitle Safe Dock + Footer -->
+    <div class="subtitle-safe-zone">
+      <footer class="footer-line">
+        <span>DAILY SAP × AI VIDEO BRIEFING</span>
+        <span style="font-family: var(--font-mono);">{{ briefing.date_str }}</span>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>
