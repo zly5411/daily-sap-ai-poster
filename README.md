@@ -11,7 +11,7 @@
 ```text
 daily-sap-ai-poster/
 ├── .github/workflows/
-│   └── daily-poster.yml        # GitHub Actions 每天北京时间 07:17 避峰定时运行 + 一源多发推送
+│   └── daily-poster.yml        # GitHub Actions 每天北京时间 06:47 避峰定时运行（约 07:00~07:10 送达）
 ├── .env.example                # 环境变量配置模板
 ├── requirements.txt            # Python 依赖（google-genai, playwright, edge-tts 等）
 ├── main.py                     # 统一命令行入口
@@ -45,7 +45,7 @@ daily-sap-ai-poster/
 ## 零服务器自动部署：GitHub Actions + GitHub Pages
 
 仓库已内置 [daily-poster.yml](.github/workflows/daily-poster.yml)：
-* 默认每天 **北京时间 07:17**（`cron: "17 23 * * *"`，主动避开全球整点及 UTC `00:00` 拥堵高峰）自动触发；
+* 默认每天 **北京时间 06:47**（`cron: "47 22 * * *"`，避开整点/半点及 UTC `00:00` 拥堵高峰，约 **07:00~07:10** 送达）自动触发；
 * 自动生成 3:4 海报、9:16 递进高亮口播短视频（3 状态帧平滑切换 + 可选 `assets/bgm.mp3` 轻铺底 + 免费 `edge-tts +10%`，**0 新增 API 额度**）、小红书 8 图轮播（ZIP + 8 张独立原图 + 手机预览页）与公众号排版页；
 * 视频（`.mp4`）、小红书图包（`xhs-slides-YYYY-MM-DD.zip`，保留最近 7 天）及最新 8 张独立原图（`01_cover.png` ~ `08_outro.png`，每日覆盖不膨胀）均托管在滚动 GitHub Release `latest-video`，不撑大 Git 仓库；
 * 公众号排版页（`latest/wechat.html`）与小红书 8 图手机预览页（`latest/xhs.html`）同步至 GitHub Pages，启用 Pages（**Settings → Pages → Deploy from a branch → `main` / `(root)`**）后即可直接打开复制或长按存图。

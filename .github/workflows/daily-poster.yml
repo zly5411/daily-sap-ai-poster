@@ -2,8 +2,8 @@ name: Daily SAP x AI Poster
 
 on:
   schedule:
-    # 每天 UTC 23:17 = 北京时间次日 07:17（避开全球整点及 UTC 00:00 拥堵高峰，约 07:20~07:30 送达）
-    - cron: "17 23 * * *"
+    # 每天 UTC 22:47 = 北京时间次日 06:47（避开整点/半点及 UTC 00:00 拥堵高峰，含排队与合成约 07:00~07:10 送达）
+    - cron: "47 22 * * *"
   workflow_dispatch:
     inputs:
       mock:
