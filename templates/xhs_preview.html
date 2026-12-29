@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>{{ briefing.xhs_titles[0] if briefing.xhs_titles else (briefing.xhs_title or briefing.headline) }} - 小红书 8 图预览</title>
+  <style>
+    :root {
+      --navy-950: #0A1525;
+      --navy-900: #0F2038;
+      --navy-800: #183254;
+      --sap-blue: #0A6ED1;
+      --xhs-red: #FF2442;
+      --gold: #C89B3C;
+      --gold-light: #E8CA82;
+      --paper: #F4F1EA;
+      --card: #FFFFFF;
+      --border: #E2DDD2;
+      --ink: #141C27;
+      --ink-sub: #475569;
+      --ink-muted: #768291;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      line-height: 1.55;
+      padding-bottom: 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: var(--navy-900);
+      color: #F7F5F0;
+      border-bottom: 3px solid var(--gold);
+      padding: 12px 16px;
+      box-shadow: 0 4px 16px rgba(10, 21, 37, 0.22);
+    }
+
+    .topbar-inner {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--gold-light);
+    }
+
+    .brand-meta {
+      font-size: 11.5px;
+      color: rgba(247, 245, 240, 0.72);
+      margin-top: 2px;
+    }
+
+    .topbar-nav {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-pill {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(232, 202, 130, 0.32);
+    }
+
+    .nav-pill.red {
+      background: var(--xhs-red);
+      border-color: var(--xhs-red);
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px 14px 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tip-banner {
+      background: #FFF8EB;
+      border: 1px solid #EBD5A0;
+      border-left: 4px solid var(--gold);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #5C4616;
+      line-height: 1.6;
+    }
+
+    .tip-banner strong {
+      color: #0F2038;
+    }
+
+    .kit-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(15, 32, 56, 0.05);
+    }
+
+    .kit-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #EEEAE0;
+    }
+
+    .kit-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy-900);
+    }
+
+    .title-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #FAF8F4;
+      border: 1px solid #EAE5D9;
+      border-radius: 6px;
+      padding: 9px 11px;
+      font-size: 13.5px;
+    }
+
+    .title-text {
+      flex: 1;
+      min-width: 0;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .title-idx {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--xhs-red);
+      background: #FFECEF;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 6px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn:active {
+      opacity: 0.8;
+    }
+
+    .btn-copy-sm {
+      background: var(--navy-900);
+      color: var(--gold-light);
+    }
+
+    .btn-copy-main {
+      width: 100%;
+      padding: 11px 14px;
+      background: var(--xhs-red);
+      color: #FFFFFF;
+      font-size: 14px;
+      border-radius: 8px;
+    }
+
+    .caption-box {
+      background: #FAF8F4;
+      border: 1px solid #EAE5D9;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      color: #2C3642;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 180px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      line-height: 1.65;
+    }
+
+    #copy-kit,
+    #slides-list {
+      scroll-margin-top: 82px;
+    }
+
+    .section-divider {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 2px 0 2px;
+    }
+
+    .section-divider h2 {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--navy-900);
+      white-space: nowrap;
+    }
+
+    .section-divider span {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .slide-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(15, 32, 56, 0.06);
+    }
+
+    .slide-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 14px;
+      background: #FAF9F6;
+      border-bottom: 1px solid #EAE5D9;
+    }
+
+    .slide-head-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .slide-num {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #FFFFFF;
+      background: var(--navy-900);
+      padding: 2px 8px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .slide-num.deep {
+      background: var(--gold);
+      color: var(--navy-950);
+    }
+
+    .slide-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slide-filename {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .slide-img-wrap {
+      background: #ECE8DE;
+      position: relative;
+      text-align: center;
+    }
+
+    .slide-img-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      -webkit-touch-callout: default;
+      user-select: none;
+    }
+
+    .img-fallback {
+      display: none;
+      padding: 28px 16px;
+      font-size: 13px;
+      color: var(--ink-sub);
+      background: #F5F2EB;
+    }
+
+    .slide-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      border-top: 1px solid #F0ECE3;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .direct-link {
+      color: var(--sap-blue);
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .bottom-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .action-btn {
+      display: block;
+      text-align: center;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .action-btn.zip {
+      background: var(--navy-900);
+      color: var(--gold-light);
+      border: 1px solid var(--gold);
+    }
+
+    .action-btn.wechat {
+      background: #FFFFFF;
+      color: #07C160;
+      border: 1.5px solid #07C160;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding-top: 8px;
+    }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      background: rgba(11, 22, 38, 0.94);
+      color: #A7F3D0;
+      border: 1px solid rgba(200, 155, 60, 0.55);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 999;
+      display: none;
+      max-width: 90vw;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand">SAP × AI · 小红书 8 图手机预览</div>
+        <div class="brand-meta">{{ briefing.date_str }} · {{ weekday_cn }} · {{ issue_no }}</div>
+      </div>
+      <nav class="topbar-nav">
+        <a class="nav-pill" href="#copy-kit">复制文案</a>
+        <a class="nav-pill red" href="#slides-list">8 张卡片</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="tip-banner">
+      <strong>📱 手机存图指南：</strong>直接<strong>长按下方任意一张 3:4 卡片 → 保存到相册</strong>，免下载解压 ZIP。如微信内加载较慢，请点右上角「在默认浏览器打开」，或点击每张图右下角的「原图直链」单独下载。
+    </section>
+
+    <section id="copy-kit" class="kit-card">
+      <div class="kit-head">
+        <div class="kit-title">📕 小红书发布素材包（点一下即复制）</div>
+      </div>
+
+      {% if xhs_titles %}
+      <div class="title-list">
+        {% for title in xhs_titles[:3] %}
+        <div class="title-row">
+          <div class="title-text"><span class="title-idx">标题{{ loop.index }}</span><span id="xhs-title-{{ loop.index }}">{{ title }}</span></div>
+          <button class="btn btn-copy-sm" type="button" onclick="copyTextById('xhs-title-{{ loop.index }}', '小红书备选标题 {{ loop.index }}')">复制</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if briefing.xhs_content %}
+      <div id="xhs-body-text" class="caption-box">{{ briefing.xhs_content }}</div>
+      <button class="btn btn-copy-main" type="button" onclick="copyTextById('xhs-body-text', '小红书正文')">📋 一键复制小红书正文（已去外链）</button>
+      {% endif %}
+    </section>
+
+    <div id="slides-list" class="section-divider">
+      <h2>今日 8 张 3:4 轮播卡片</h2>
+      <span>2x 原图 · 长按保存</span>
+    </div>
+
+    {% for card in preview_cards %}
+    <article class="slide-card">
+      <div class="slide-card-head">
+        <div class="slide-head-left">
+          <span class="slide-num {{ 'deep' if card.is_deep_dive else '' }}">{{ card.badge }}</span>
+          <span class="slide-label">{{ card.title }}</span>
+        </div>
+        <span class="slide-filename">{{ card.filename }}</span>
+      </div>
+
+      <div class="slide-img-wrap">
+        <img
+          src="{{ card.image_url }}"
+          alt="{{ card.badge }} {{ card.title }}"
+          loading="{{ 'eager' if loop.index <= 2 else 'lazy' }}"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+        />
+        <div class="img-fallback">
+          图片暂未加载出，可能受当前网络限制。请点击下方「原图直链」或在默认浏览器中打开本页。
+        </div>
+      </div>
+
+      <div class="slide-card-foot">
+        <span>长按上方图片保存到相册</span>
+        <a class="direct-link" href="{{ card.image_url }}" target="_blank" download="{{ card.filename }}">原图直链 / 下载 ↗</a>
+      </div>
+    </article>
+    {% endfor %}
+
+    <section class="bottom-actions">
+      {% if xhs_zip_url %}
+      <a class="action-btn zip" href="{{ xhs_zip_url }}" target="_blank">📦 电脑端打包下载全部 8 张原图 (ZIP)</a>
+      {% endif %}
+      <a class="action-btn wechat" href="wechat.html">🟢 切换到公众号一键复制排版页 →</a>
+    </section>
+
+    <footer class="footer-note">
+      SAP × AI BRIEFING · {{ briefing.date_str }} · {{ issue_no }} · 图片由滚动 Release 直出，不占 Git 历史体积
+    </footer>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.style.display = "none";
+      }, 2800);
+    }
+
+    async function copyTextById(elementId, label) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const text = el.innerText.trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("✅ 已复制" + label + "！");
+      } catch (err) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("✅ 已复制" + label + "！");
+      }
+    }
+  </script>
+</body>
+</html>

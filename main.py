@@ -27,6 +27,7 @@ from src.renderer import (
     package_xhs_slides_zip,
     render_poster,
     render_wechat_article,
+    render_xhs_preview,
     render_xhs_slides,
 )
 from src.summarizer import get_mock_briefing, save_briefing, summarize_news
@@ -95,12 +96,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--with-xhs-slides",
         action="store_true",
-        help="同步渲染小红书 3:4 八图轮播卡片并打包 ZIP（output/YYYY-MM-DD/xhs_slides/）。",
+        help="同步渲染小红书 3:4 八图轮播卡片、打包 ZIP 并生成手机端预览页（output/YYYY-MM-DD/xhs.html）。",
     )
     parser.add_argument(
         "--render-wechat-only",
         action="store_true",
         help="仅基于当日已生成的 briefing.json 与指定 --poster-url 重新渲染 wechat.html（配合 --sync-latest 同步至 latest/wechat.html）。",
+    )
+    parser.add_argument(
+        "--render-xhs-preview-only",
+        action="store_true",
+        help="仅基于当日已生成的 briefing.json 与 --xhs-slides-base-url 重新渲染小红书手机端 8 图预览页（配合 --sync-latest 同步至 latest/xhs.html）。",
     )
     parser.add_argument(
         "--tts-provider",
@@ -123,7 +129,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--sync-latest",
         action="store_true",
-        help="同步将当日生成的 briefing.json、poster.png（及 wechat.html）复制到 latest/ 目录。",
+        help="同步将当日生成的 briefing.json、poster.png、wechat.html 及 xhs.html 复制到 latest/ 目录。",
     )
     parser.add_argument(
         "--skip-notify",
@@ -154,6 +160,18 @@ def parse_args() -> argparse.Namespace:
         help="指定公众号一键复制排版页公网链接（优先于 WECHAT_ARTICLE_URL 环境变量）。",
     )
     parser.add_argument(
+        "--xhs-preview-url",
+        type=str,
+        default=None,
+        help="指定小红书 8 图手机预览页公网链接（优先于 XHS_PREVIEW_URL 环境变量）。",
+    )
+    parser.add_argument(
+        "--xhs-slides-base-url",
+        type=str,
+        default=None,
+        help="指定小红书 8 张独立 PNG 所在的公网基础路径（例如 GitHub Release 直链目录，用于生成 xhs.html）。",
+    )
+    parser.add_argument(
         "--xhs-zip-url",
         type=str,
         default=None,
@@ -180,6 +198,7 @@ def sync_to_latest(
     briefing_path: Path | None = None,
     png_path: Path | None = None,
     wechat_path: Path | None = None,
+    xhs_preview_path: Path | None = None,
 ) -> None:
     """Copy latest daily artifacts into latest/ for stable CDN and GitHub Pages links."""
     LATEST_DIR.mkdir(parents=True, exist_ok=True)
@@ -189,6 +208,8 @@ def sync_to_latest(
         shutil.copy2(png_path, LATEST_DIR / "poster.png")
     if wechat_path and wechat_path.exists():
         shutil.copy2(wechat_path, LATEST_DIR / "wechat.html")
+    if xhs_preview_path and xhs_preview_path.exists():
+        shutil.copy2(xhs_preview_path, LATEST_DIR / "xhs.html")
 
 
 def main() -> int:
@@ -237,6 +258,25 @@ def main() -> int:
             logger.info("已同步最新公众号排版页至: %s", LATEST_DIR / "wechat.html")
         return 0
 
+    if args.render_xhs_preview_only:
+        briefing_path = output_dir / "briefing.json"
+        if not briefing_path.exists():
+            logger.error("未找到简报文件: %s，无法执行 --render-xhs-preview-only。", briefing_path)
+            return 1
+        briefing = DailyBriefing.model_validate_json(briefing_path.read_text(encoding="utf-8"))
+        xhs_preview_path = render_xhs_preview(
+            briefing,
+            templates_dir=TEMPLATES_DIR,
+            output_dir=output_dir,
+            target_date=target_date,
+            slides_base_url=args.xhs_slides_base_url,
+            xhs_zip_url=args.xhs_zip_url,
+        )
+        if args.sync_latest:
+            sync_to_latest(xhs_preview_path=xhs_preview_path)
+            logger.info("已同步最新小红书手机预览页至: %s", LATEST_DIR / "xhs.html")
+        return 0
+
     if args.notify_only:
         briefing_path = output_dir / "briefing.json"
         png_path = output_dir / "poster.png"
@@ -250,6 +290,7 @@ def main() -> int:
             poster_url=args.poster_url,
             video_url=args.video_url,
             wechat_url=args.wechat_url,
+            xhs_preview_url=args.xhs_preview_url,
             xhs_zip_url=args.xhs_zip_url,
         )
         logger.info("通知阶段完成，成功推送渠道数: %d", sent)
@@ -304,6 +345,7 @@ def main() -> int:
 
     xhs_slides_dir: Path | None = None
     xhs_zip_path: Path | None = None
+    xhs_preview_path: Path | None = None
     if args.with_xhs_slides or args.mock:
         xhs_slides_dir, _ = render_xhs_slides(
             briefing,
@@ -314,6 +356,14 @@ def main() -> int:
         xhs_zip_path = package_xhs_slides_zip(
             xhs_slides_dir,
             output_dir / f"xhs-slides-{date_folder}.zip",
+        )
+        xhs_preview_path = render_xhs_preview(
+            briefing,
+            templates_dir=TEMPLATES_DIR,
+            output_dir=output_dir,
+            target_date=target_date,
+            slides_base_url=args.xhs_slides_base_url,
+            xhs_zip_url=args.xhs_zip_url,
         )
 
     video_path: Path | None = None
@@ -336,7 +386,7 @@ def main() -> int:
                 raise
 
     if args.sync_latest:
-        sync_to_latest(briefing_path, png_path, wechat_path)
+        sync_to_latest(briefing_path, png_path, wechat_path, xhs_preview_path)
         logger.info("已同步最新产物至: %s", LATEST_DIR)
 
     if not args.skip_notify and not args.mock:
@@ -346,6 +396,7 @@ def main() -> int:
             poster_url=args.poster_url,
             video_url=args.video_url,
             wechat_url=args.wechat_url,
+            xhs_preview_url=args.xhs_preview_url,
             xhs_zip_url=args.xhs_zip_url,
         )
 
@@ -358,6 +409,8 @@ def main() -> int:
         print(f"公众号排版 : {wechat_path}")
     if xhs_slides_dir:
         print(f"小红书8图  : {xhs_slides_dir}")
+    if xhs_preview_path:
+        print(f"小红书预览 : {xhs_preview_path}")
     if xhs_zip_path:
         print(f"小红书ZIP  : {xhs_zip_path}")
     if video_path:

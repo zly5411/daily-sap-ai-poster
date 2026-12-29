@@ -90,7 +90,72 @@ jobs:
           fi
           python main.py ${ARGS}
 
-      - name: Persist seen URLs and latest poster, then render & publish WeChat HTML
+      - name: Publish MP4 video, XHS ZIP, and 8 individual XHS PNGs to rolling GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VIDEO_SRC="output/${RUN_DATE}/daily_video.mp4"
+          XHS_ZIP_SRC="output/${RUN_DATE}/xhs-slides-${RUN_DATE}.zip"
+          XHS_SLIDES_DIR="output/${RUN_DATE}/xhs_slides"
+
+          if [ ! -f "${VIDEO_SRC}" ] && [ ! -f "${XHS_ZIP_SRC}" ] && [ ! -d "${XHS_SLIDES_DIR}" ]; then
+            echo "No MP4 or XHS assets generated; skipping Release upload."
+            echo "VIDEO_URL=" >> "$GITHUB_ENV"
+            echo "XHS_ZIP_URL=" >> "$GITHUB_ENV"
+            echo "XHS_SLIDES_BASE_URL=" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          if ! gh release view latest-video >/dev/null 2>&1; then
+            gh release create latest-video \
+              --title "Latest Daily SAP x AI Media Assets" \
+              --notes "自动托管最近 7 天生成的 9:16 口播短视频（MP4）、小红书 8 图轮播包（ZIP）及固定覆盖的最新 8 张小红书高清原图（01_cover.png ~ 08_outro.png），不占用 Git 历史体积。"
+          fi
+
+          VIDEO_URL=""
+          if [ -f "${VIDEO_SRC}" ]; then
+            VIDEO_ASSET="sap-ai-daily-${RUN_DATE}.mp4"
+            cp "${VIDEO_SRC}" "/tmp/${VIDEO_ASSET}"
+            gh release upload latest-video "/tmp/${VIDEO_ASSET}" --clobber
+            VIDEO_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-video/${VIDEO_ASSET}"
+          fi
+
+          XHS_ZIP_URL=""
+          if [ -f "${XHS_ZIP_SRC}" ]; then
+            XHS_ASSET="xhs-slides-${RUN_DATE}.zip"
+            cp "${XHS_ZIP_SRC}" "/tmp/${XHS_ASSET}"
+            gh release upload latest-video "/tmp/${XHS_ASSET}" --clobber
+            XHS_ZIP_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-video/${XHS_ASSET}"
+          fi
+
+          # Overwrite the latest 8 individual PNGs (01_cover.png ~ 08_outro.png) in place for mobile preview
+          XHS_SLIDES_BASE_URL=""
+          if [ -d "${XHS_SLIDES_DIR}" ] && compgen -G "${XHS_SLIDES_DIR}/*.png" >/dev/null; then
+            gh release upload latest-video "${XHS_SLIDES_DIR}"/*.png --clobber
+            XHS_SLIDES_BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-video"
+          fi
+
+          # Prune older MP4 and ZIP assets separately, keeping the newest 7 of each (fixed 8 PNGs are overwritten daily)
+          OLD_MP4S=$(gh release view latest-video --json assets --jq '[.assets[] | select(.name | endswith(".mp4"))] | sort_by(.updatedAt) | reverse | .[7:][].name')
+          for old in ${OLD_MP4S}; do
+            echo "Pruning old MP4 asset: ${old}"
+            gh release delete-asset latest-video "${old}" --yes || true
+          done
+
+          OLD_ZIPS=$(gh release view latest-video --json assets --jq '[.assets[] | select(.name | endswith(".zip"))] | sort_by(.updatedAt) | reverse | .[7:][].name')
+          for old in ${OLD_ZIPS}; do
+            echo "Pruning old ZIP asset: ${old}"
+            gh release delete-asset latest-video "${old}" --yes || true
+          done
+
+          echo "VIDEO_URL=${VIDEO_URL}" >> "$GITHUB_ENV"
+          echo "XHS_ZIP_URL=${XHS_ZIP_URL}" >> "$GITHUB_ENV"
+          echo "XHS_SLIDES_BASE_URL=${XHS_SLIDES_BASE_URL}" >> "$GITHUB_ENV"
+          echo "Video Release URL       : ${VIDEO_URL}"
+          echo "XHS ZIP Release URL     : ${XHS_ZIP_URL}"
+          echo "XHS Individual PNG Base : ${XHS_SLIDES_BASE_URL}"
+
+      - name: Persist seen URLs and latest poster, then render & publish WeChat & XHS preview HTML
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -111,73 +176,34 @@ jobs:
           echo "POSTER_URL=${POSTER_URL}" >> "$GITHUB_ENV"
           echo "Poster CDN URL: ${POSTER_URL}"
 
-          # Step B: render inline-CSS WeChat article referencing the exact jsDelivr HTTPS poster URL
+          # Step B: render inline-CSS WeChat article & mobile XHS 8-slide preview HTML for GitHub Pages
           python main.py --render-wechat-only --date "${RUN_DATE}" --poster-url "${POSTER_URL}" --sync-latest
           git add -f latest/wechat.html
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(daily): update WeChat article HTML for ${RUN_DATE}"
-            git push
-          fi
 
           REPO_OWNER="${GITHUB_REPOSITORY%%/*}"
           REPO_NAME="${GITHUB_REPOSITORY##*/}"
           WECHAT_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}/latest/wechat.html"
+          XHS_PREVIEW_URL=""
+
+          if [ -n "${XHS_SLIDES_BASE_URL}" ]; then
+            XHS_RENDER_ARGS="--render-xhs-preview-only --date ${RUN_DATE} --xhs-slides-base-url ${XHS_SLIDES_BASE_URL} --sync-latest"
+            if [ -n "${XHS_ZIP_URL}" ]; then
+              XHS_RENDER_ARGS="${XHS_RENDER_ARGS} --xhs-zip-url ${XHS_ZIP_URL}"
+            fi
+            python main.py ${XHS_RENDER_ARGS}
+            git add -f latest/xhs.html
+            XHS_PREVIEW_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}/latest/xhs.html"
+          fi
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(daily): update WeChat and XHS preview HTML for ${RUN_DATE}"
+            git push
+          fi
+
           echo "WECHAT_URL=${WECHAT_URL}" >> "$GITHUB_ENV"
+          echo "XHS_PREVIEW_URL=${XHS_PREVIEW_URL}" >> "$GITHUB_ENV"
           echo "WeChat Preview URL (GitHub Pages): ${WECHAT_URL}"
-
-      - name: Publish MP4 video and XHS 8-slides ZIP to rolling GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          VIDEO_SRC="output/${RUN_DATE}/daily_video.mp4"
-          XHS_ZIP_SRC="output/${RUN_DATE}/xhs-slides-${RUN_DATE}.zip"
-
-          if [ ! -f "${VIDEO_SRC}" ] && [ ! -f "${XHS_ZIP_SRC}" ]; then
-            echo "No MP4 or XHS ZIP generated; skipping Release upload."
-            echo "VIDEO_URL=" >> "$GITHUB_ENV"
-            echo "XHS_ZIP_URL=" >> "$GITHUB_ENV"
-            exit 0
-          fi
-
-          if ! gh release view latest-video >/dev/null 2>&1; then
-            gh release create latest-video \
-              --title "Latest Daily SAP x AI Media Assets" \
-              --notes "自动托管最近 7 天生成的 9:16 口播短视频（MP4）与小红书 8 图轮播包（ZIP），不占用 Git 历史体积。"
-          fi
-
-          VIDEO_URL=""
-          if [ -f "${VIDEO_SRC}" ]; then
-            VIDEO_ASSET="sap-ai-daily-${RUN_DATE}.mp4"
-            cp "${VIDEO_SRC}" "/tmp/${VIDEO_ASSET}"
-            gh release upload latest-video "/tmp/${VIDEO_ASSET}" --clobber
-            VIDEO_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-video/${VIDEO_ASSET}"
-          fi
-
-          XHS_ZIP_URL=""
-          if [ -f "${XHS_ZIP_SRC}" ]; then
-            XHS_ASSET="xhs-slides-${RUN_DATE}.zip"
-            cp "${XHS_ZIP_SRC}" "/tmp/${XHS_ASSET}"
-            gh release upload latest-video "/tmp/${XHS_ASSET}" --clobber
-            XHS_ZIP_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-video/${XHS_ASSET}"
-          fi
-
-          # Prune older MP4 and ZIP assets separately, keeping the newest 7 of each
-          OLD_MP4S=$(gh release view latest-video --json assets --jq '[.assets[] | select(.name | endswith(".mp4"))] | sort_by(.updatedAt) | reverse | .[7:][].name')
-          for old in ${OLD_MP4S}; do
-            echo "Pruning old MP4 asset: ${old}"
-            gh release delete-asset latest-video "${old}" --yes || true
-          done
-
-          OLD_ZIPS=$(gh release view latest-video --json assets --jq '[.assets[] | select(.name | endswith(".zip"))] | sort_by(.updatedAt) | reverse | .[7:][].name')
-          for old in ${OLD_ZIPS}; do
-            echo "Pruning old ZIP asset: ${old}"
-            gh release delete-asset latest-video "${old}" --yes || true
-          done
-
-          echo "VIDEO_URL=${VIDEO_URL}" >> "$GITHUB_ENV"
-          echo "XHS_ZIP_URL=${XHS_ZIP_URL}" >> "$GITHUB_ENV"
-          echo "Video Release URL  : ${VIDEO_URL}"
-          echo "XHS ZIP Release URL: ${XHS_ZIP_URL}"
+          echo "XHS Mobile Preview URL (Pages)   : ${XHS_PREVIEW_URL}"
 
       - name: Send WeChat / WeCom notifications
         env:
@@ -191,6 +217,9 @@ jobs:
           fi
           if [ -n "${WECHAT_URL}" ]; then
             NOTIFY_ARGS="${NOTIFY_ARGS} --wechat-url ${WECHAT_URL}"
+          fi
+          if [ -n "${XHS_PREVIEW_URL}" ]; then
+            NOTIFY_ARGS="${NOTIFY_ARGS} --xhs-preview-url ${XHS_PREVIEW_URL}"
           fi
           if [ -n "${XHS_ZIP_URL}" ]; then
             NOTIFY_ARGS="${NOTIFY_ARGS} --xhs-zip-url ${XHS_ZIP_URL}"

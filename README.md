@@ -31,10 +31,11 @@ daily-sap-ai-poster/
 │   ├── poster.html             # 现代科技杂志风（深蓝 × 暖白）3:4 竖版海报模板
 │   ├── wechat_article.html     # 公众号纯内联 CSS 排版页（顶部悬浮一键复制按钮 + 一线体感占位）
 │   ├── xhs_slide.html          # 小红书 3:4 大字号 8 图轮播模板（封面 + 6 单卡 + 总结尾页）
+│   ├── xhs_preview.html        # 小红书 8 图手机端预览页（直连 Release 原图，支持长按存相册 + 复制文案）
 │   └── video_slide.html        # 9:16 竖屏口播短视频分镜模板（适配视频号/小红书）
-├── latest/                     # 最新一日 poster.png / briefing.json / wechat.html（供 CDN 与 Pages）
+├── latest/                     # 最新一日 poster.png / briefing.json / wechat.html / xhs.html
 └── output/
-    └── YYYY-MM-DD/             # 每日完整归档（海报、wechat.html、xhs_slides/、ZIP、MP4）
+    └── YYYY-MM-DD/             # 每日完整归档（海报、wechat.html、xhs.html、xhs_slides/、ZIP、MP4）
 ```
 
 ---
@@ -43,9 +44,9 @@ daily-sap-ai-poster/
 
 仓库已内置 [daily-poster.yml](.github/workflows/daily-poster.yml)：
 * 默认每天 **北京时间 07:17**（`cron: "17 23 * * *"`，主动避开全球整点及 UTC `00:00` 拥堵高峰）自动触发；
-* 自动生成 3:4 海报、3 分钟 9:16 口播短视频（免费 `edge-tts +10%`，**0 新增 API 额度**）、小红书 8 图轮播 ZIP 与公众号排版页；
-* 视频（`.mp4`）和小红书图包（`xhs-slides-YYYY-MM-DD.zip`）自动上传至滚动 GitHub Release `latest-video`（各类分别保留最近 7 天，不撑大 Git 仓库）；
-* 公众号排版页同步至 `latest/wechat.html`，启用 GitHub Pages（**Settings → Pages → Deploy from a branch → `main` / `(root)`**）后即可在手机或电脑浏览器直接打开一键复制正文到微信公众号后台。
+* 自动生成 3:4 海报、3 分钟 9:16 口播短视频（免费 `edge-tts +10%`，**0 新增 API 额度**）、小红书 8 图轮播（ZIP + 8 张独立原图 + 手机预览页）与公众号排版页；
+* 视频（`.mp4`）、小红书图包（`xhs-slides-YYYY-MM-DD.zip`，保留最近 7 天）及最新 8 张独立原图（`01_cover.png` ~ `08_outro.png`，每日覆盖不膨胀）均托管在滚动 GitHub Release `latest-video`，不撑大 Git 仓库；
+* 公众号排版页（`latest/wechat.html`）与小红书 8 图手机预览页（`latest/xhs.html`）同步至 GitHub Pages，启用 Pages（**Settings → Pages → Deploy from a branch → `main` / `(root)`**）后即可直接打开复制或长按存图。
 
 ### 1. 配置 GitHub Secrets / Variables
 

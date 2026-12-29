@@ -29,6 +29,9 @@ WEEKDAY_CN = ["周一", "周二", "周三", "周四", "周五", "周六", "周�
 DEFAULT_POSTER_PUBLIC_URL = (
     "https://cdn.jsdelivr.net/gh/zly5411/daily-sap-ai-poster@main/latest/poster.png"
 )
+DEFAULT_XHS_SLIDES_BASE_URL = (
+    "https://github.com/zly5411/daily-sap-ai-poster/releases/download/latest-video"
+)
 
 
 @dataclass
@@ -44,6 +47,17 @@ class XHSSlide:
     preview_items: list[tuple[str, BriefingItem]] = field(default_factory=list)
     all_items: list[tuple[str, BriefingItem]] = field(default_factory=list)
     closing_question: str = ""
+
+
+@dataclass
+class XHSPreviewCard:
+    """Descriptor for one image card shown on the mobile XHS preview page (xhs.html)."""
+
+    filename: str
+    badge: str
+    title: str
+    image_url: str
+    is_deep_dive: bool = False
 
 
 def check_cjk_fonts() -> tuple[bool, list[str]]:
@@ -402,3 +416,103 @@ def package_xhs_slides_zip(slides_dir: Path, zip_path: Path) -> Path:
     size_mb = zip_path.stat().st_size / (1024 * 1024)
     logger.info("小红书轮播图包已打包: %s（%d 张，%.2f MB）", zip_path, len(png_files), size_mb)
     return zip_path
+
+
+def render_xhs_preview(
+    briefing: DailyBriefing,
+    *,
+    templates_dir: Path,
+    output_dir: Path,
+    target_date: datetime,
+    slides_base_url: str | None = None,
+    xhs_zip_url: str | None = None,
+    template_name: str = "xhs_preview.html",
+) -> Path:
+    """Render mobile-friendly XHS 8-slide preview page (xhs.html) for long-press saving.
+
+    References the 8 individual PNGs (`01_cover.png` .. `08_outro.png`) hosted on the
+    rolling GitHub Release (with daily `?v=YYYY-MM-DD` cache-busting) so mobile users
+    can preview all cards, copy titles/caption, and long-press save directly to Photos
+    without downloading or unzipping a ZIP archive.
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    preview_path = output_dir / "xhs.html"
+
+    raw_base = (slides_base_url or os.getenv("XHS_SLIDES_BASE_URL") or "").strip().rstrip("/")
+    if not raw_base:
+        raw_base = DEFAULT_XHS_SLIDES_BASE_URL
+        logger.info("未指定小红书原图目录外链，手机预览页将默认指向滚动 Release: %s", raw_base)
+
+    is_http = raw_base.startswith(("https://", "http://"))
+    cache_tag = target_date.strftime("%Y-%m-%d")
+
+    def _slide_url(filename: str) -> str:
+        url = f"{raw_base}/{filename}"
+        return f"{url}?v={cache_tag}" if is_http else url
+
+    _, _, ordered_items = order_items_for_editorial(briefing)
+    total_slides = len(ordered_items) + 2
+
+    xhs_titles = list(briefing.xhs_titles or [])
+    if not xhs_titles and briefing.xhs_title:
+        xhs_titles = [briefing.xhs_title]
+    cover_title = xhs_titles[0] if xhs_titles else briefing.headline
+
+    preview_cards: list[XHSPreviewCard] = [
+        XHSPreviewCard(
+            filename="01_cover.png",
+            badge=f"01/{total_slides:02d} · 封面",
+            title=cover_title,
+            image_url=_slide_url("01_cover.png"),
+            is_deep_dive=False,
+        )
+    ]
+
+    for idx, (_, item) in enumerate(ordered_items, start=1):
+        slide_no = idx + 1
+        filename = f"{slide_no:02d}_item.png"
+        role_label = "★ 深度拆解" if item.is_deep_dive else "硬核快讯"
+        preview_cards.append(
+            XHSPreviewCard(
+                filename=filename,
+                badge=f"{slide_no:02d}/{total_slides:02d} · {role_label}",
+                title=f"[{item.tag}] {item.title}",
+                image_url=_slide_url(filename),
+                is_deep_dive=item.is_deep_dive,
+            )
+        )
+
+    outro_filename = f"{total_slides:02d}_outro.png"
+    preview_cards.append(
+        XHSPreviewCard(
+            filename=outro_filename,
+            badge=f"{total_slides:02d}/{total_slides:02d} · 总结尾页",
+            title="每日深度观察 & 评论区提问",
+            image_url=_slide_url(outro_filename),
+            is_deep_dive=False,
+        )
+    )
+
+    resolved_zip_url = (xhs_zip_url or os.getenv("XHS_ZIP_URL") or "").strip() or None
+    env = Environment(
+        loader=FileSystemLoader(str(templates_dir)),
+        autoescape=select_autoescape(["html", "xml"]),
+    )
+    template = env.get_template(template_name)
+
+    rendered_html = template.render(
+        briefing=briefing,
+        xhs_titles=xhs_titles,
+        preview_cards=preview_cards,
+        xhs_zip_url=resolved_zip_url,
+        issue_no=compute_issue_number(target_date),
+        weekday_cn=WEEKDAY_CN[target_date.weekday()],
+    )
+    preview_path.write_text(rendered_html, encoding="utf-8")
+    logger.info(
+        "小红书 8 图手机预览页已保存至: %s（共 %d 张图，图片源: %s）",
+        preview_path,
+        len(preview_cards),
+        raw_base,
+    )
+    return preview_path

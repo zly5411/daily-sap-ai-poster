@@ -33,6 +33,7 @@ def _build_pushplus_html(
     poster_url: str | None,
     video_url: str | None = None,
     wechat_url: str | None = None,
+    xhs_preview_url: str | None = None,
     xhs_zip_url: str | None = None,
 ) -> str:
     """Build rich HTML content optimized for WeChat PushPlus multi-platform publishing."""
@@ -62,6 +63,15 @@ def _build_pushplus_html(
             f'font-size:12.5px;font-weight:bold;margin:4px;">'
             f"📋 公众号一键复制排版页</a>"
         )
+    safe_xhs_preview = _safe_http_url(xhs_preview_url)
+    if safe_xhs_preview:
+        action_buttons.append(
+            f'<a href="{html.escape(safe_xhs_preview, quote=True)}" target="_blank" '
+            f'style="display:inline-block;background:#FF2442;color:#FFFFFF;'
+            f'padding:9px 14px;border-radius:6px;text-decoration:none;'
+            f'font-size:12.5px;font-weight:bold;margin:4px;">'
+            f"📱 手机预览/存小红书 8 图</a>"
+        )
     safe_video = _safe_http_url(video_url)
     if safe_video:
         action_buttons.append(
@@ -75,10 +85,10 @@ def _build_pushplus_html(
     if safe_xhs_zip:
         action_buttons.append(
             f'<a href="{html.escape(safe_xhs_zip, quote=True)}" target="_blank" '
-            f'style="display:inline-block;background:#FF2442;color:#FFFFFF;'
-            f'padding:9px 14px;border-radius:6px;text-decoration:none;'
-            f'font-size:12.5px;font-weight:bold;margin:4px;">'
-            f"🖼 下载小红书 8 图轮播 (ZIP)</a>"
+            f'style="display:inline-block;background:#FFFFFF;color:#FF2442;'
+            f'padding:8px 13px;border-radius:6px;text-decoration:none;'
+            f'font-size:12.5px;font-weight:bold;border:1.5px solid #FF2442;margin:4px;">'
+            f"📦 电脑打包下载 8 图 (ZIP)</a>"
         )
 
     if action_buttons:
@@ -181,7 +191,14 @@ def _build_pushplus_html(
     if not xhs_titles and briefing.xhs_title:
         xhs_titles = [briefing.xhs_title]
 
-    if xhs_titles or briefing.xhs_content:
+    if xhs_titles or briefing.xhs_content or safe_xhs_preview:
+        xhs_preview_row = (
+            f'<div style="margin:0 0 8px 0;"><a href="{html.escape(safe_xhs_preview, quote=True)}" target="_blank" '
+            f'style="color:#FF2442;font-weight:bold;text-decoration:none;">'
+            f"📱 点击打开手机 8 图预览页（长按直接存相册）↗</a></div>"
+            if safe_xhs_preview
+            else ""
+        )
         titles_html = ""
         if xhs_titles:
             title_lines = "".join(
@@ -198,7 +215,7 @@ def _build_pushplus_html(
             f'border-left:4px solid #FF2442;padding:12px 14px;border-radius:4px;font-size:13px;line-height:1.65;">'
             f'<div style="color:#FF2442;font-weight:bold;font-size:13px;margin-bottom:6px;">'
             f"📕 小红书发布素材包（3 个 ≤20 字备选标题 + 去外链正文）</div>"
-            f"{titles_html}"
+            f"{xhs_preview_row}{titles_html}"
             f'<div style="color:#333;">{xhs_body_html}</div>'
             f"</div>"
         )
@@ -265,6 +282,7 @@ def _build_markdown(
     poster_url: str | None,
     video_url: str | None = None,
     wechat_url: str | None = None,
+    xhs_preview_url: str | None = None,
     xhs_zip_url: str | None = None,
 ) -> str:
     """Build rich Markdown summary for ServerChan or WeCom text cards."""
@@ -281,15 +299,19 @@ def _build_markdown(
     if safe_wechat:
         lines.append(f"- [📋 打开公众号一键复制排版页]({safe_wechat})")
 
+    safe_xhs_preview = _safe_http_url(xhs_preview_url)
+    if safe_xhs_preview:
+        lines.append(f"- [📱 手机预览/长按保存小红书 8 图]({safe_xhs_preview})")
+
     safe_video = _safe_http_url(video_url)
     if safe_video:
         lines.append(f"- [▶ 下载今日 9:16 口播短视频 (MP4)]({safe_video})")
 
     safe_xhs_zip = _safe_http_url(xhs_zip_url)
     if safe_xhs_zip:
-        lines.append(f"- [🖼 下载小红书 8 图轮播包 (ZIP)]({safe_xhs_zip})")
+        lines.append(f"- [📦 电脑打包下载小红书 8 图 (ZIP)]({safe_xhs_zip})")
 
-    if any([safe_poster, safe_wechat, safe_video, safe_xhs_zip]):
+    if any([safe_poster, safe_wechat, safe_xhs_preview, safe_video, safe_xhs_zip]):
         lines.append("")
 
     def _format_item(item) -> list[str]:
@@ -368,6 +390,7 @@ def send_pushplus(
     poster_url: str | None = None,
     video_url: str | None = None,
     wechat_url: str | None = None,
+    xhs_preview_url: str | None = None,
     xhs_zip_url: str | None = None,
 ) -> bool:
     """Send full multi-platform kit to Personal WeChat via PushPlus."""
@@ -380,6 +403,7 @@ def send_pushplus(
             poster_url,
             video_url=video_url,
             wechat_url=wechat_url,
+            xhs_preview_url=xhs_preview_url,
             xhs_zip_url=xhs_zip_url,
         ),
         "template": "html",
@@ -404,6 +428,7 @@ def send_serverchan(
     poster_url: str | None = None,
     video_url: str | None = None,
     wechat_url: str | None = None,
+    xhs_preview_url: str | None = None,
     xhs_zip_url: str | None = None,
 ) -> bool:
     """Send full multi-platform kit to Personal WeChat via ServerChan."""
@@ -416,6 +441,7 @@ def send_serverchan(
             poster_url,
             video_url=video_url,
             wechat_url=wechat_url,
+            xhs_preview_url=xhs_preview_url,
             xhs_zip_url=xhs_zip_url,
         ),
     }
@@ -440,6 +466,7 @@ def send_wecom_webhook(
     poster_url: str | None = None,
     video_url: str | None = None,
     wechat_url: str | None = None,
+    xhs_preview_url: str | None = None,
     xhs_zip_url: str | None = None,
 ) -> bool:
     """Send both high-res PNG image (raw upload) and Markdown summary via WeCom Webhook."""
@@ -455,6 +482,7 @@ def send_wecom_webhook(
                         poster_url,
                         video_url=video_url,
                         wechat_url=wechat_url,
+                        xhs_preview_url=xhs_preview_url,
                         xhs_zip_url=xhs_zip_url,
                     )
                 },
@@ -500,6 +528,7 @@ def dispatch_notifications(
     poster_url: str | None = None,
     video_url: str | None = None,
     wechat_url: str | None = None,
+    xhs_preview_url: str | None = None,
     xhs_zip_url: str | None = None,
 ) -> int:
     """Dispatch notifications to all configured WeChat/WeCom channels.
@@ -509,6 +538,7 @@ def dispatch_notifications(
     resolved_poster = (poster_url or os.getenv("POSTER_PUBLIC_URL", "")).strip() or None
     resolved_video = (video_url or os.getenv("VIDEO_PUBLIC_URL", "")).strip() or None
     resolved_wechat = (wechat_url or os.getenv("WECHAT_ARTICLE_URL", "")).strip() or None
+    resolved_xhs_preview = (xhs_preview_url or os.getenv("XHS_PREVIEW_URL", "")).strip() or None
     resolved_xhs_zip = (xhs_zip_url or os.getenv("XHS_ZIP_URL", "")).strip() or None
 
     pushplus_token = os.getenv("PUSHPLUS_TOKEN", "").strip()
@@ -522,11 +552,23 @@ def dispatch_notifications(
 
     sent_count = 0
     if pushplus_token and send_pushplus(
-        pushplus_token, briefing, resolved_poster, resolved_video, resolved_wechat, resolved_xhs_zip
+        pushplus_token,
+        briefing,
+        resolved_poster,
+        resolved_video,
+        resolved_wechat,
+        resolved_xhs_preview,
+        resolved_xhs_zip,
     ):
         sent_count += 1
     if serverchan_key and send_serverchan(
-        serverchan_key, briefing, resolved_poster, resolved_video, resolved_wechat, resolved_xhs_zip
+        serverchan_key,
+        briefing,
+        resolved_poster,
+        resolved_video,
+        resolved_wechat,
+        resolved_xhs_preview,
+        resolved_xhs_zip,
     ):
         sent_count += 1
     if wecom_webhook and send_wecom_webhook(
@@ -536,6 +578,7 @@ def dispatch_notifications(
         resolved_poster,
         resolved_video,
         resolved_wechat,
+        resolved_xhs_preview,
         resolved_xhs_zip,
     ):
         sent_count += 1
