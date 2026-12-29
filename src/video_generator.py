@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 import logging
 import os
 import re
@@ -18,7 +19,6 @@ import tempfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlparse
 
 import edge_tts
@@ -37,13 +37,23 @@ VIDEO_FPS = 24
 
 DEFAULT_EDGE_VOICE = "zh-CN-YunyangNeural"
 FALLBACK_EDGE_VOICE = "zh-CN-XiaoxiaoNeural"
-DEFAULT_EDGE_RATE = "+6%"
+DEFAULT_EDGE_RATE = "+10%"
 
 DEFAULT_GEMINI_TTS_MODEL = "gemini-3.8-flash-lite-tts"
 DEFAULT_GEMINI_TTS_VOICE = "Kore"
 
-LEAD_SILENCE_SEC = 0.28
-TAIL_SILENCE_SEC = 0.45
+LEAD_SILENCE_SEC = 0.25
+TAIL_SILENCE_SEC = 0.40
+
+# Raised to ~23% from bottom (440 / 1920) to stay cleanly above Xiaohongshu & WeChat Channels bottom UI
+ASS_SUBTITLE_MARGIN_V = 440
+
+DEFAULT_PRONUNCIATION_MAP_PATH = (
+    Path(__file__).resolve().parent.parent / "config" / "pronunciation_map.json"
+)
+DEFAULT_TTS_TEST_SENTENCE = (
+    "用SAP BTP和ABAP重构ERP，接入Joule、Claude、Etched与Kimi-K3。"
+)
 
 
 @dataclass
@@ -59,6 +69,41 @@ class VideoSlide:
     item_num: str = ""
     source_domain: str = ""
     item: BriefingItem | None = None
+
+
+def load_pronunciation_map(map_path: Path | None = None) -> dict[str, str]:
+    """Load TTS-only pronunciation overrides from config/pronunciation_map.json."""
+    target = map_path or DEFAULT_PRONUNCIATION_MAP_PATH
+    if not target.exists():
+        logger.warning("未找到发音词典文件 (%s)，将直接使用原始文本合成语音。", target)
+        return {}
+    try:
+        raw = json.loads(target.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            return {str(k).strip(): str(v).strip() for k, v in raw.items() if str(k).strip()}
+    except (json.JSONDecodeError, OSError) as exc:
+        logger.warning("读取发音词典失败 (%s)，已忽略: %s", target, exc)
+    return {}
+
+
+def apply_pronunciation_map(text: str, mapping: dict[str, str]) -> str:
+    """Apply TTS pronunciation overrides using ASCII alphanumeric boundary assertions.
+
+    IMPORTANT: Never uses `\\b` because Python treats CJK characters as `\\w`, which would
+    break mixed CJK+ASCII text like "使用SAP" or "和ABAP重构ERP". Uses single-pass
+    longest-key-first matching so replacements never recursively re-match.
+    """
+    if not text or not mapping:
+        return text
+
+    sorted_keys = sorted(mapping.keys(), key=len, reverse=True)
+    lookup = {k.lower(): mapping[k] for k in sorted_keys}
+    alternation = "|".join(re.escape(k) for k in sorted_keys)
+    pattern = re.compile(
+        rf"(?<![A-Za-z0-9])(?:{alternation})(?![A-Za-z0-9])",
+        flags=re.IGNORECASE,
+    )
+    return pattern.sub(lambda m: lookup[m.group(0).lower()], text)
 
 
 def _extract_domain(url: str) -> str:
@@ -112,20 +157,11 @@ def _probe_duration(ffprobe_bin: str, media_path: Path) -> float:
 
 
 def _build_slides(briefing: DailyBriefing) -> list[VideoSlide]:
-    """Build ordered 9:16 storyboard slides from DailyBriefing."""
+    """Build ordered 9:16 storyboard slides from DailyBriefing (no announcer cliché intro)."""
     slides: list[VideoSlide] = []
 
-    hook_clean = (briefing.video_hook or briefing.headline).strip()
-    parts = briefing.date_str.split(".")
-    if len(parts) == 3:
-        spoken_date = f"{int(parts[1])}月{int(parts[2])}日"
-        intro_narration = (
-            f"欢迎收看{spoken_date} SAP 与全球 AI 深度简报。"
-            f"{hook_clean}"
-        )
-    else:
-        intro_narration = hook_clean
-
+    # Go straight into the hook with zero "欢迎收看/X月X日日报" announcer preamble
+    intro_narration = (briefing.video_hook or briefing.headline).strip()
     slides.append(
         VideoSlide(
             kind="intro",
@@ -174,8 +210,8 @@ def _build_slides(briefing: DailyBriefing) -> list[VideoSlide]:
         )
 
     outro_narration = briefing.video_outro.strip() if briefing.video_outro else (
-        f"最后是今日深度观察。{briefing.daily_insight.strip().rstrip('。')}。"
-        "感谢收看今天的简报，欢迎点赞收藏，我们明天见。"
+        f"{briefing.daily_insight.strip().rstrip('。')}。"
+        "关注我，明天继续拆解一线动态。"
     )
     slides.append(
         VideoSlide(
@@ -239,7 +275,7 @@ def _synthesize_gemini_tts(text: str, out_wav: Path) -> Path:
                         "annotations": [
                             {
                                 "type": "speech_metadata",
-                                "style": "clear, professional Mandarin Chinese technology news anchor, crisp natural pacing",
+                                "style": "clear, professional Mandarin Chinese technology news anchor, crisp brisk pacing",
                             }
                         ],
                     }
@@ -287,8 +323,12 @@ def _synthesize_scene_audio(
     work_dir: Path,
     index: int,
     provider: str,
+    pronunciation_map: dict[str, str] | None = None,
 ) -> tuple[Path, float, float]:
     """Synthesize and normalize one scene's audio clip.
+
+    Pronunciation overrides are applied ONLY to the text passed into TTS;
+    on-screen slides and ASS subtitles retain the original terminology verbatim.
 
     Returns (normalized_wav_path, raw_speech_duration_sec, padded_total_duration_sec).
     """
@@ -296,20 +336,24 @@ def _synthesize_scene_audio(
     raw_wav = work_dir / f"raw_{index:02d}.wav"
     norm_wav = work_dir / f"scene_{index:02d}.wav"
 
+    tts_text = apply_pronunciation_map(text, pronunciation_map or {})
+    if tts_text != text:
+        logger.debug("分镜 %02d TTS 发音替换:\n  原句: %s\n  读音: %s", index, text, tts_text)
+
     chosen_raw: Path
     if provider == "silent":
-        chosen_raw = _synthesize_silent(ffmpeg_bin, text, raw_wav)
+        chosen_raw = _synthesize_silent(ffmpeg_bin, tts_text, raw_wav)
     elif provider == "gemini":
         try:
-            chosen_raw = _synthesize_gemini_tts(text, raw_wav)
+            chosen_raw = _synthesize_gemini_tts(tts_text, raw_wav)
         except Exception as exc:  # noqa: BLE001
             logger.warning(
                 "Gemini TTS 合成失败（可能超出配额或网络波动），自动回退到免费 edge-tts: %s",
                 exc,
             )
-            chosen_raw = _synthesize_edge_tts(text, raw_mp3)
+            chosen_raw = _synthesize_edge_tts(tts_text, raw_mp3)
     else:
-        chosen_raw = _synthesize_edge_tts(text, raw_mp3)
+        chosen_raw = _synthesize_edge_tts(tts_text, raw_mp3)
 
     speech_dur = _probe_duration(ffprobe_bin, chosen_raw)
     lead_ms = int(LEAD_SILENCE_SEC * 1000)
@@ -336,40 +380,164 @@ def _synthesize_scene_audio(
     return norm_wav, speech_dur, total_dur
 
 
-def _split_long_clause(clause: str, max_visual_units: float = 19.0) -> list[str]:
-    """Split a long clause without ever breaking an ASCII/alphanumeric word in half."""
-    tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9/._+-]*\s*|\s+|.", clause)
-    pieces: list[str] = []
-    cur = ""
-    cur_units = 0.0
+def run_tts_pronunciation_test(
+    *,
+    output_path: Path,
+    text: str | None = None,
+    tts_provider: str | None = None,
+    pronunciation_map_path: Path | None = None,
+) -> tuple[Path, str, str, float | None]:
+    """Synthesize a ~5s audio clip to quickly audition TTS pronunciation overrides."""
+    original_text = (text or DEFAULT_TTS_TEST_SENTENCE).strip()
+    pron_map = load_pronunciation_map(pronunciation_map_path)
+    mapped_text = apply_pronunciation_map(original_text, pron_map)
 
-    for tok in tokens:
-        tok_units = sum(0.55 if ch.isascii() else 1.0 for ch in tok)
-        if cur and cur_units + tok_units > max_visual_units:
-            pieces.append(cur.strip())
-            cur = tok.lstrip()
-            cur_units = sum(0.55 if ch.isascii() else 1.0 for ch in cur)
-        else:
-            cur += tok
-            cur_units += tok_units
+    provider = (tts_provider or os.getenv("TTS_PROVIDER") or "edge").strip().lower()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    if cur.strip():
-        pieces.append(cur.strip())
-    return pieces
+    if provider == "gemini":
+        out_file = output_path.with_suffix(".wav")
+        _synthesize_gemini_tts(mapped_text, out_file)
+    elif provider == "silent":
+        ffmpeg_bin, _ = _require_ffmpeg()
+        out_file = output_path.with_suffix(".wav")
+        _synthesize_silent(ffmpeg_bin, mapped_text, out_file)
+    else:
+        out_file = output_path.with_suffix(".mp3")
+        _synthesize_edge_tts(mapped_text, out_file)
+
+    duration_sec: float | None = None
+    ffprobe_bin = shutil.which("ffprobe")
+    if ffprobe_bin:
+        try:
+            duration_sec = _probe_duration(ffprobe_bin, out_file)
+        except RuntimeError:
+            duration_sec = None
+
+    return out_file, original_text, mapped_text, duration_sec
 
 
 def _visual_len(text: str) -> float:
     return sum(0.55 if ch.isascii() else 1.0 for ch in text)
 
 
-def _split_subtitle_chunks(text: str, max_visual_units: float = 19.0) -> list[str]:
-    """Split Chinese/English narration into crisp, word-safe subtitle chunks."""
+def _tokenize_word_safe(text: str) -> list[str]:
+    """Tokenize mixed CJK/ASCII text so alphanumeric words are never split mid-token."""
+    return re.findall(r"[A-Za-z0-9][A-Za-z0-9/._+-]*\s*|\s+|.", text)
+
+
+def _is_orphan_tail(chunk: str) -> bool:
+    """Return True if a chunk is an awkward short orphan (pure Chinese <= 3 chars or tiny fragment)."""
+    stripped = re.sub(r"[\s，、,：:。；;！!？?\"'“”‘’（）()]+", "", chunk)
+    if not stripped:
+        return True
+    cjk_count = sum(1 for ch in stripped if "\u4e00" <= ch <= "\u9fff")
+    ascii_alnum = sum(1 for ch in stripped if ch.isascii() and ch.isalnum())
+    if ascii_alnum == 0 and cjk_count <= 3:
+        return True
+    return _visual_len(stripped) <= 3.2
+
+
+def _bisect_cleanly(text: str) -> tuple[str, str]:
+    """Evenly split text into two balanced word-safe halves, preferring punctuation near midpoint."""
+    tokens = _tokenize_word_safe(text)
+    if len(tokens) <= 1:
+        return text.strip(), ""
+
+    token_units = [_visual_len(t) for t in tokens]
+    total = sum(token_units)
+    half = total / 2.0
+
+    best_idx = 1
+    best_score = float("inf")
+    cum = 0.0
+
+    for idx in range(1, len(tokens)):
+        cum += token_units[idx - 1]
+        left_raw = "".join(tokens[:idx]).strip("，、,：: ")
+        right_raw = "".join(tokens[idx:]).strip("，、,：: ")
+        if not left_raw or not right_raw:
+            continue
+
+        score = abs(cum - half)
+        # Prefer natural punctuation or space boundary near midpoint
+        prev_tok = tokens[idx - 1].strip()
+        if prev_tok in ("，", "、", "；", "：", ",", ";", ":"):
+            score -= 2.2
+        elif tokens[idx - 1].endswith(" "):
+            score -= 0.4
+
+        # Heavily penalize leaving an orphan on either side
+        if _is_orphan_tail(left_raw) or _is_orphan_tail(right_raw):
+            score += 10.0
+
+        if score < best_score:
+            best_score = score
+            best_idx = idx
+
+    left = "".join(tokens[:best_idx]).strip("，、,：:。；; ")
+    right = "".join(tokens[best_idx:]).strip("，、,：:。；; ")
+    return left, right
+
+
+def _split_long_clause(clause: str, max_visual_units: float = 18.5) -> list[str]:
+    """Split a long clause without breaking ASCII words or leaving short Chinese orphans."""
+    if _visual_len(clause) <= max_visual_units:
+        return [clause]
+
+    # Fits cleanly in 2 balanced lines -> bisect immediately instead of greedy overflow
+    if _visual_len(clause) <= max_visual_units * 1.95:
+        left, right = _bisect_cleanly(clause)
+        return [p for p in (left, right) if p]
+
+    tokens = _tokenize_word_safe(clause)
+    pieces: list[str] = []
+    cur = ""
+    cur_units = 0.0
+
+    for tok in tokens:
+        tok_units = _visual_len(tok)
+        if cur and cur_units + tok_units > max_visual_units:
+            pieces.append(cur.strip())
+            cur = tok.lstrip()
+            cur_units = _visual_len(cur)
+        else:
+            cur += tok
+            cur_units += tok_units
+
+    if cur.strip():
+        pieces.append(cur.strip())
+
+    # Rebalance last pair if tail piece is an orphan
+    if len(pieces) >= 2 and _is_orphan_tail(pieces[-1]):
+        merged = f"{pieces[-2]}{pieces[-1]}"
+        left, right = _bisect_cleanly(merged)
+        pieces = pieces[:-2] + [p for p in (left, right) if p]
+
+    return pieces
+
+
+def _join_chunks(left: str, right: str, *, same_clause: bool) -> str:
+    if not left:
+        return right
+    if not right:
+        return left
+    if same_clause:
+        sep = " " if left[-1].isascii() and right[0].isascii() else ""
+    else:
+        sep = " " if left[-1].isascii() and right[0].isascii() else "，"
+    return f"{left}{sep}{right}"
+
+
+def _split_subtitle_chunks(text: str, max_visual_units: float = 18.5) -> list[str]:
+    """Split Chinese/English narration into crisp, word-safe, orphan-free subtitle chunks."""
     cleaned = re.sub(r"\s+", " ", text).strip()
     if not cleaned:
         return []
 
     clauses = [c.strip() for c in re.split(r"(?<=[。！？；，、：:,.!?;])", cleaned) if c.strip()]
-    chunks: list[str] = []
+    # Track (chunk_text, from_same_clause_as_prev)
+    chunks: list[tuple[str, bool]] = []
     buffer = ""
 
     for clause in clauses:
@@ -379,23 +547,60 @@ def _split_subtitle_chunks(text: str, max_visual_units: float = 19.0) -> list[st
 
         if _visual_len(clean_clause) > max_visual_units:
             if buffer:
-                chunks.append(buffer)
+                chunks.append((buffer, False))
                 buffer = ""
-            chunks.extend(_split_long_clause(clean_clause, max_visual_units=max_visual_units))
+            sub_pieces = _split_long_clause(clean_clause, max_visual_units=max_visual_units)
+            for idx, piece in enumerate(sub_pieces):
+                chunks.append((piece, idx > 0))
             continue
 
         if buffer and _visual_len(buffer) + _visual_len(clean_clause) + 0.6 <= max_visual_units:
-            sep = " " if buffer[-1].isascii() and clean_clause[0].isascii() else "，"
-            buffer = f"{buffer}{sep}{clean_clause}"
+            buffer = _join_chunks(buffer, clean_clause, same_clause=False)
         else:
             if buffer:
-                chunks.append(buffer)
+                chunks.append((buffer, False))
             buffer = clean_clause
 
     if buffer:
-        chunks.append(buffer)
+        chunks.append((buffer, False))
 
-    return [c.strip("，、,：:。；; ") for c in chunks if c.strip("，、,：:。；; ")]
+    # Clean punctuation
+    cleaned_chunks = [
+        (c.strip("，、,：:。；; "), same_clause)
+        for c, same_clause in chunks
+        if c.strip("，、,：:。；; ")
+    ]
+
+    # Rebalance any short orphan chunks (especially tail <= 3 Chinese chars)
+    idx = 0
+    while idx < len(cleaned_chunks):
+        chunk_text, same_clause = cleaned_chunks[idx]
+        if _is_orphan_tail(chunk_text) and len(cleaned_chunks) >= 2:
+            if idx > 0:
+                prev_text, prev_same = cleaned_chunks[idx - 1]
+                merged = _join_chunks(prev_text, chunk_text, same_clause=same_clause)
+                if _visual_len(merged) <= max_visual_units + 1.5:
+                    cleaned_chunks[idx - 1 : idx + 1] = [(merged, prev_same)]
+                    continue
+                left, right = _bisect_cleanly(merged)
+                if left and right and not _is_orphan_tail(right):
+                    cleaned_chunks[idx - 1 : idx + 1] = [(left, prev_same), (right, True)]
+                    idx += 1
+                    continue
+            elif idx + 1 < len(cleaned_chunks):
+                next_text, next_same = cleaned_chunks[idx + 1]
+                merged = _join_chunks(chunk_text, next_text, same_clause=next_same)
+                if _visual_len(merged) <= max_visual_units + 1.5:
+                    cleaned_chunks[idx : idx + 2] = [(merged, same_clause)]
+                    continue
+                left, right = _bisect_cleanly(merged)
+                if left and right and not _is_orphan_tail(left):
+                    cleaned_chunks[idx : idx + 2] = [(left, same_clause), (right, True)]
+                    idx += 1
+                    continue
+        idx += 1
+
+    return [text_part for text_part, _ in cleaned_chunks]
 
 
 def _format_ass_time(seconds: float) -> str:
@@ -426,7 +631,7 @@ def _write_ass_subtitles(
     ass_path: Path,
     font_name: str,
 ) -> Path:
-    """Write broadcast-styled ASS subtitle file synced to each scene's speech window."""
+    """Write broadcast-styled ASS subtitle file positioned in the safe zone (MarginV=440)."""
     # Note: ASS colors use &HAABBGGRR (BGR order): #183254 slate-navy -> &H00543218
     header = f"""[Script Info]
 Title: Daily SAP x AI Video Subtitles
@@ -438,7 +643,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{font_name},44,&H00FFFFFF,&H0082CAE8,&H00543218,&H4025150A,-1,0,0,0,100,100,1,0,3,18,0,2,72,72,185,1
+Style: Default,{font_name},44,&H00FFFFFF,&H0082CAE8,&H00543218,&H4025150A,-1,0,0,0,100,100,1,0,3,18,0,2,72,72,{ASS_SUBTITLE_MARGIN_V},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -448,7 +653,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         chunks = _split_subtitle_chunks(text)
         if not chunks:
             continue
-        weights = [max(2, len(c)) for c in chunks]
+        weights = [max(2.0, _visual_len(c)) for c in chunks]
         total_weight = sum(weights)
         cursor = speech_start
         for chunk, weight in zip(chunks, weights):
@@ -527,6 +732,7 @@ def generate_video(
     output_dir: Path,
     target_date: datetime,
     tts_provider: str | None = None,
+    pronunciation_map_path: Path | None = None,
 ) -> tuple[Path, Path]:
     """Generate a 1080x1920 vertical Chinese news short video with timed subtitles.
 
@@ -538,6 +744,7 @@ def generate_video(
         logger.warning("未知 TTS_PROVIDER='%s'，自动回退使用免费 edge-tts。", provider)
         provider = "edge"
 
+    pron_map = load_pronunciation_map(pronunciation_map_path)
     output_dir.mkdir(parents=True, exist_ok=True)
     mp4_path = output_dir / "daily_video.mp4"
     ass_path = output_dir / "daily_video.ass"
@@ -545,10 +752,12 @@ def generate_video(
     slides = _build_slides(briefing)
     font_name = _select_ass_font()
     logger.info(
-        "开始生成 9:16 短视频（共 %d 个分镜 | 配音引擎: %s | 字幕字体: %s）...",
+        "开始生成 9:16 短视频（共 %d 个分镜 | 配音引擎: %s | 发音词条: %d | 字幕字体: %s | MarginV=%d）...",
         len(slides),
         provider,
+        len(pron_map),
         font_name,
+        ASS_SUBTITLE_MARGIN_V,
     )
 
     with tempfile.TemporaryDirectory(prefix="sap_ai_video_") as tmp_name:
@@ -564,7 +773,7 @@ def generate_video(
         )
         logger.info("已渲染 %d 张 1080×1920 竖屏分镜画面。", len(slide_pngs))
 
-        # 2. Synthesize per-scene audio and single-pass encode each segment with burned subtitles
+        # 2. Synthesize per-scene audio (with TTS pronunciation map) and single-pass encode with burned subtitles
         segment_paths: list[Path] = []
         subtitle_timeline: list[tuple[float, float, str]] = []
         elapsed = 0.0
@@ -577,7 +786,9 @@ def generate_video(
                 work_dir,
                 idx,
                 provider,
+                pronunciation_map=pron_map,
             )
+            # Subtitles always use the original unmapped slide.narration
             subtitle_timeline.append((elapsed + LEAD_SILENCE_SEC, speech_dur, slide.narration))
 
             seg_ass = work_dir / f"seg_{idx:02d}.ass"

@@ -27,6 +27,7 @@ from src.summarizer import get_mock_briefing, save_briefing, summarize_news
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "config" / "sources.json"
+PRONUNCIATION_MAP_PATH = BASE_DIR / "config" / "pronunciation_map.json"
 SEEN_URLS_PATH = BASE_DIR / "data" / "seen_urls.json"
 TEMPLATES_DIR = BASE_DIR / "templates"
 OUTPUT_ROOT = BASE_DIR / "output"
@@ -88,6 +89,17 @@ def parse_args() -> argparse.Namespace:
         help="配音引擎：edge（默认，免费零额度）、gemini（Gemini 3.8 TTS，走 API 额度）、silent（静音调试）。",
     )
     parser.add_argument(
+        "--test-tts",
+        action="store_true",
+        help="快速试听 TTS 发音替换效果（1 句涵盖 SAP/ABAP/BTP/ERP/Joule/Claude/Etched/Kimi-K3 生成约 5 秒 MP3）。",
+    )
+    parser.add_argument(
+        "--test-tts-text",
+        type=str,
+        default=None,
+        help="配合 --test-tts 使用，自定义要试听的中文/中英混排测试台词。",
+    )
+    parser.add_argument(
         "--sync-latest",
         action="store_true",
         help="同步将当日生成的 briefing.json 与 poster.png 复制到 latest/ 目录（供 GitHub Actions / CDN 展示）。",
@@ -143,6 +155,24 @@ def main() -> int:
     args = parse_args()
     setup_logging(verbose=args.verbose)
     logger = logging.getLogger("main")
+
+    if args.test_tts:
+        from src.video_generator import run_tts_pronunciation_test
+
+        logger.info("运行模式: --test-tts（快速试听 TTS 发音替换效果）")
+        out_audio, orig_text, mapped_text, dur_sec = run_tts_pronunciation_test(
+            output_path=OUTPUT_ROOT / "tts_test.mp3",
+            text=args.test_tts_text,
+            tts_provider=args.tts_provider,
+            pronunciation_map_path=PRONUNCIATION_MAP_PATH,
+        )
+        print("\n=== TTS 发音试听测试 ===")
+        print(f"字幕原文 : {orig_text}")
+        print(f"TTS 读音 : {mapped_text}")
+        print(f"音频文件 : {out_audio}")
+        if dur_sec is not None:
+            print(f"音频时长 : {dur_sec:.2f}s")
+        return 0
 
     target_date = resolve_target_date(args.date)
     date_folder = target_date.strftime("%Y-%m-%d")
@@ -211,6 +241,7 @@ def main() -> int:
                 output_dir=output_dir,
                 target_date=target_date,
                 tts_provider=args.tts_provider,
+                pronunciation_map_path=PRONUNCIATION_MAP_PATH,
             )
         except Exception as exc:  # noqa: BLE001
             if args.video_optional:
