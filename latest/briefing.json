@@ -1,58 +1,97 @@
 {
   "date_str": "2026.12.29",
-  "headline": "AI安全与企业Agent落地提速",
+  "headline": "智能体深入核心，信任与效率定胜负",
   "sap_items": [
     {
-      "tag": "AI Agent",
-      "title": "SAP发布企业Agent落地白皮书",
-      "summary": "强调可信数据、业务语境、人工问责与审慎自治，为企业规划首个Agent用例提供路线图。",
+      "tag": "Joule",
+      "title": "SAP收购TechWolf赋能HR",
+      "summary": "上下文图谱并入SuccessFactors，降低智能体Token消耗并赋能Joule。",
       "source": "SAP News Center",
-      "url": "https://news.sap.com/2026/11/build-first-agentic-use-case-new-whitepaper-road-map-enterprise-ai",
-      "spoken_script": "SAP发布白皮书，明确可信数据与人工问责，为企业落地AI Agent提供路线。"
+      "url": "https://news.sap.com/2026/11/sap-completes-acquisition-of-techwolf",
+      "key_points": [
+        "并入SuccessFactors支撑人才智能战略",
+        "专有上下文图谱成为智能体查询接地层",
+        "提升Token效率并压低HR智能体部署成本"
+      ],
+      "impact": "企业HR落地AI不再盲目堆算力，结构化上下文图谱正成为降本提效的关键底座。",
+      "spoken_script": "SAP正式收购TechWolf，把专有上下文图谱接入云端HR作接地层。它让Token调用更高效、拉低部署成本，也让Joule更懂岗位与技能规划，企业人力AI更划算落地。"
     },
     {
-      "tag": "量子计算",
-      "title": "SAP携手planqc推进量子商用",
-      "summary": "SAP将直接在真实量子硬件上开展研发，缩短量子计算进入实际业务流程的转化周期。",
+      "tag": "ABAP AI",
+      "title": "ABAP平台迈向智能体执行骨干",
+      "summary": "SAP推进自主企业愿景，ABAP从工具交互升级为面向结果的智能体执行骨干。",
       "source": "SAP News Center",
-      "url": "https://news.sap.com/2026/11/sap-planqc-bring-quantum-computing-business-processes",
-      "spoken_script": "SAP牵手planqc，直接基于真实量子硬件研发，加速量子计算融入企业业务流程。"
+      "url": "https://news.sap.com/2026/11/abap-platform-becoming-enterprise-grade-execution-backbone-agentic-ai",
+      "key_points": [
+        "承接SAP自主企业愿景落地核心架构",
+        "企业交互从填表工具转向结果驱动模式",
+        "ABAP升级为企业级智能体可靠执行骨干"
+      ],
+      "impact": "ABAP开发者角色正从写界面转向编排业务逻辑，传统ERP核心代码迎来AI重塑。",
+      "spoken_script": "SAP高管专访指出，ABAP平台正成为智能体的企业级执行骨干。随着自主企业愿景落地，人机交互从填表转向结果驱动。对SAP开发者而言，核心不再是做界面，而是守住业务执行底座。"
     },
     {
-      "tag": "合规管理",
-      "title": "SAP更新CBAM合规方案助力申报",
-      "summary": "企业合规准备期不足一年，SAP最新版本聚焦申报人应对手工且分散的CBAM合规流程。",
+      "tag": "Business AI",
+      "title": "阿斯利康携手SAP全面上云赋能AI",
+      "summary": "通过RISE with SAP迁移全量ERP至云端，打造标准化AI助手数字底座。",
       "source": "SAP News Center",
-      "url": "https://news.sap.com/2026/11/mastering-cbam-compliance-what-latest-sap-release-means-for-declarants",
-      "spoken_script": "CBAM合规准备期已不足一年，SAP新版本正帮申报企业理顺原本手工分散的合规流程。"
+      "url": "https://news.sap.com/2026/11/sap-expands-collaboration-astrazeneca-rise-with-sap-business-ai",
+      "key_points": [
+        "延续双方二十年合作并推进Axial转型计划",
+        "全量迁至私有云ERP简化技术架构",
+        "标准化数字底座支撑AI助手驱动业务成果"
+      ],
+      "impact": "大型药企案例再次印证，想让Business AI见效，必须先完成ERP云端标准化。",
+      "spoken_script": "阿斯利康扩大与SAP二十年合作，借RISE将全量ERP迁入私有云。通过简化和标准化技术版图，为AI助手筑牢底座。这也印证了大企业的现实：想让商业AI真出成果，先把核心系统理顺上云。"
     }
   ],
   "ai_items": [
     {
-      "tag": "安全与就业",
-      "title": "2027年AI或加剧漏洞修补需求",
-      "summary": "AI虽未引发大规模失业潮，但正挤压初级程序员空间，同时推高网络安全防御人力需求。",
-      "source": "TechCrunch AI",
-      "url": "https://techcrunch.com/2026/12/28/ais-gift-to-workers-in-2027-could-be-more-security-holes-to-patch",
-      "spoken_script": "报道指出，AI正挤压初级开发岗位，明年网络安全防御与漏洞修补需求可能走高。"
+      "tag": "AI安全治理",
+      "title": "Claude桌面端急撤静默扫描模块",
+      "summary": "开发者曝光隐藏模块执行153次系统查询，Anthropic遭质疑后紧急下线。",
+      "source": "The Verge AI",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1063167/anthropic-claude-umber-finch-module-device-scanner",
+      "key_points": [
+        "中国开发者揭露未披露的Umber Finch模块",
+        "静默执行153次查询生成136项设备字段",
+        "涉及安全软件与活动信息，官方称反欺诈测试"
+      ],
+      "impact": "企业引入桌面级AI工具必须加强终端权限审计，透明合规已成为AI采购底线。",
+      "spoken_script": "Anthropic紧急下线Claude桌面端隐藏模块。它被中国开发者曝光静默执行153次系统查询，抓走136项设备与活动数据。官方虽称反欺诈测试，但已给企业敲响终端权限审计警钟。"
     },
     {
-      "tag": "企业AI",
-      "title": "OpenAI发布Voyager计划",
-      "summary": "该计划面向企业与科研机构开放下一代AI重大能力，助力攻克长期难题并突破既有上限。",
+      "tag": "AI算力优化",
+      "title": "AI用28小时优化推理达97%极限",
+      "summary": "OpenAI模型在Etched芯片上仅28小时构建内核，性能达理论上限97%。",
       "source": "OpenAI News",
-      "url": "https://openai.com/index/voyager",
-      "spoken_script": "OpenAI推出Voyager计划，向企业与科研开放新能力，助攻长期难题。"
+      "url": "https://openai.com/index/faster-inference-with-etched",
+      "key_points": [
+        "OpenAI模型自动加速Etched芯片推理",
+        "28小时内完成Kimi-K3算子内核构建优化",
+        "实测达到芯片预估性能上限的97%水平"
+      ],
+      "impact": "当AI开始自我优化底层算子，推理芯片适配周期大幅缩短，企业调用成本有望持续下降。",
+      "spoken_script": "OpenAI公开了一项硬核进展：让自家模型在Etched芯片上优化推理。仅用28小时，就构建并调优出Kimi-K3内核，达到预估上限97%。AI自己写底层算子加速，推理降本正在提速。"
     },
     {
-      "tag": "安全模型",
-      "title": "GPT-6.2 Cyber正式亮相",
-      "summary": "专注漏洞研究与二进制逆向工程，目前通过Daybreak Red提供早期访问。",
-      "source": "OpenAI News",
-      "url": "https://openai.com/index/introducing-gpt-6-2-cyber",
-      "spoken_script": "GPT-6.2 Cyber亮相，聚焦漏洞研究与二进制逆向工程，已开启早期访问。"
+      "tag": "AI经济洞察",
+      "title": "谷歌6000万交互揭示AI落地鸿沟",
+      "summary": "ATLAS报告称AI触达近八成职业，但九成对话仍发生在工作场景之外。",
+      "source": "Google AI Blog",
+      "url": "https://blog.google/innovation-and-ai/technology/ai/ai-economy-atlas-december-2026",
+      "key_points": [
+        "基于6000万次真实AI交互的ATLAS报告",
+        "AI已覆盖触达近五分之四的现有职业类别",
+        "高达九成AI对话仍发生在非工作场景中"
+      ],
+      "impact": "个人端热火朝天，企业端仍缺闭环；能否融入业务流程决定AI的真实商业回报。",
+      "spoken_script": "谷歌ATLAS报告分析了6000万次AI交互，揭示出反差：AI已触达近八成职业，但九成对话仍在工作之外。这印证了消费级聊天虽已普及，但AI真正嵌入企业核心流程，空间才刚打开。"
     }
   ],
-  "daily_insight": "前沿AI正向专业攻防与科研深水区迈进，企业ERP落地需同步筑牢数据治理、人工问责与流程安全防线。",
-  "video_hook": "三十秒速览今日SAP与AI重磅动态，安全与落地成焦点。"
+  "daily_insight": "当九成AI对话仍在工作之外，企业破局关键不是追逐新模型，而是筑牢数据底座、执行骨干与安全边界。",
+  "video_hook": "九成AI对话在工作外，桌面端还曝隐私风波。六条动态，看清企业智能体怎么落地。",
+  "video_outro": "串起今天的六条消息，企业AI正走出聊天框，迈向上下文图谱、执行骨干和推理降本的新阶段。守住数据底座与安全边界，智能体才真正可靠。我们下期见。",
+  "xhs_title": "SAP×AI早报：九成对话不在工作里",
+  "xhs_content": "今天梳理6条硬核信号，看看企业AI到底卡在哪👇 1️⃣ SAP收购TechWolf：上下文图谱接入云端HR，降低Token消耗并赋能Joule。 2️⃣ ABAP迈向智能体骨干：从填表工具转向结果驱动执行。 3️⃣ 阿斯利康全面上云：借RISE迁移全量ERP，为AI助手筑牢底座。 4️⃣ Claude桌面端急撤模块：静默执行153次查询惹争议，终端审计成底线。 5️⃣ OpenAI联合Etched：28小时优化Kimi-K3算子，达预估上限97%。 6️⃣ 谷歌ATLAS报告：AI触达近八成职业，九成对话却在工作外。 你们公司把AI用进核心业务流程了吗？评论区聊聊～ #SAP #BusinessAI #AI前沿 #企业数字化 #大模型落地 #AI安全"
 }
