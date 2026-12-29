@@ -84,6 +84,13 @@ def parse_args() -> argparse.Namespace:
         help="同步合成 9:16 竖屏口播短视频（output/YYYY-MM-DD/daily_video.mp4）。",
     )
     parser.add_argument(
+        "--video-mode",
+        type=str,
+        choices=["short", "deep"],
+        default=None,
+        help="短视频时长模式：deep（默认，约 3 分钟深度版）或 short（约 90 秒速览版，共用同一份简报、0 额外 API）。",
+    )
+    parser.add_argument(
         "--video-optional",
         action="store_true",
         help="短视频合成如遇网络/TTS 异常则仅记录警告并继续主流程，不阻断每日海报与微信推送。",
@@ -377,6 +384,7 @@ def main() -> int:
                 output_dir=output_dir,
                 target_date=target_date,
                 tts_provider=args.tts_provider,
+                video_mode=args.video_mode,
                 pronunciation_map_path=PRONUNCIATION_MAP_PATH,
             )
         except Exception as exc:  # noqa: BLE001

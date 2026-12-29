@@ -51,6 +51,13 @@ ASS_SUBTITLE_MARGIN_V = 440
 DEFAULT_PRONUNCIATION_MAP_PATH = (
     Path(__file__).resolve().parent.parent / "config" / "pronunciation_map.json"
 )
+DEFAULT_BGM_PATH = Path(__file__).resolve().parent.parent / "assets" / "bgm.mp3"
+BGM_VOLUME_DB = "-26dB"
+BGM_FADE_IN_SEC = 0.8
+BGM_FADE_OUT_SEC = 2.0
+STAGE_XFADE_SEC = 0.35
+VALID_VIDEO_MODES = ("short", "deep")
+
 DEFAULT_TTS_TEST_SENTENCE = (
     "用SAP BTP和ABAP重构ERP，接入Joule、Claude、Etched与Kimi-K3。"
 )
@@ -157,8 +164,31 @@ def _probe_duration(ffprobe_bin: str, media_path: Path) -> float:
         raise RuntimeError(f"无法解析音频时长: {proc.stdout!r}") from exc
 
 
-def _build_slides(briefing: DailyBriefing) -> list[VideoSlide]:
-    """Build ordered 9:16 storyboard slides: Hook -> 2 Deep Dives -> mid_rehook + 4 Quick -> Outro."""
+def _ensure_end_punct(text: str) -> str:
+    cleaned = text.strip()
+    if not cleaned:
+        return ""
+    return cleaned if cleaned.endswith(("。", "！", "？", "!", "?")) else f"{cleaned}。"
+
+
+def _build_short_item_narration(item: BriefingItem, idx: int) -> str:
+    """Build crisp ~90s-mode narration directly from briefing fields (0 extra API calls)."""
+    summary = _ensure_end_punct(item.summary or item.title)
+    if item.is_deep_dive:
+        action = _ensure_end_punct(item.actionable_takeaway or item.impact)
+        return f"{summary}{action}"
+    return summary
+
+
+def _build_short_outro_narration(briefing: DailyBriefing) -> str:
+    """Build crisp closing narration for ~90s short mode."""
+    insight = _ensure_end_punct(briefing.daily_insight)
+    return f"{insight}评论区聊聊你们最先落地的场景。"
+
+
+def _build_slides(briefing: DailyBriefing, *, video_mode: str = "deep") -> list[VideoSlide]:
+    """Build ordered 9:16 storyboard slides for `deep` (~3 min) or `short` (~90s) mode."""
+    mode = video_mode if video_mode in VALID_VIDEO_MODES else "deep"
     slides: list[VideoSlide] = []
 
     # Go straight into the hook with zero "欢迎收看/X月X日日报" announcer preamble
@@ -188,15 +218,17 @@ def _build_slides(briefing: DailyBriefing) -> list[VideoSlide]:
     ai_counter = 0
 
     for global_idx, (cat, item) in enumerate(ordered_items, start=1):
-        fallback_parts = [item.title, item.summary]
-        if item.impact:
-            fallback_parts.append(item.impact)
-        narration = item.spoken_script.strip() or "。".join(p.strip("。") for p in fallback_parts if p)
+        if mode == "short":
+            narration = _build_short_item_narration(item, global_idx)
+        else:
+            fallback_parts = [item.title, item.summary]
+            if item.impact:
+                fallback_parts.append(item.impact)
+            narration = item.spoken_script.strip() or "。".join(p.strip("。") for p in fallback_parts if p)
 
         # Insert mid_rehook right between the 2nd deep dive and the 3rd story
         if global_idx == 3 and mid_rehook:
-            bridge = mid_rehook if mid_rehook.endswith(("。", "！", "？", "!", "?")) else f"{mid_rehook}。"
-            narration = f"{bridge}{narration}"
+            narration = f"{_ensure_end_punct(mid_rehook)}{narration}"
 
         if cat == "sap":
             sap_counter += 1
@@ -229,10 +261,13 @@ def _build_slides(briefing: DailyBriefing) -> list[VideoSlide]:
             )
         )
 
-    outro_narration = briefing.video_outro.strip() if briefing.video_outro else (
-        f"{briefing.daily_insight.strip().rstrip('。')}。"
-        "关注我，明天继续拆解一线动态。"
-    )
+    if mode == "short":
+        outro_narration = _build_short_outro_narration(briefing)
+    else:
+        outro_narration = briefing.video_outro.strip() if briefing.video_outro else (
+            f"{briefing.daily_insight.strip().rstrip('。')}。"
+            "关注我，明天继续拆解一线动态。"
+        )
     slides.append(
         VideoSlide(
             kind="outro",
@@ -690,6 +725,69 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     return ass_path
 
 
+def _compute_stage_durations(
+    narration: str,
+    *,
+    lead_sec: float,
+    speech_dur: float,
+    total_dur: float,
+    num_stages: int = 3,
+) -> list[float]:
+    """Align progressive state-frame switch points to natural narration sentence boundaries.
+
+    Returns a list of `num_stages` positive durations summing strictly to `total_dur`.
+    """
+    if num_stages <= 1:
+        return [total_dur]
+
+    min_stage = min(1.0, total_dur / (num_stages + 0.5))
+    if total_dur < min_stage * num_stages + 0.2:
+        even = total_dur / num_stages
+        return [even] * num_stages
+
+    # Prefer natural sentence boundaries; fall back to subtitle chunks for single-sentence scripts
+    sentences = [s.strip() for s in re.split(r"(?<=[。！？!?])", narration.strip()) if s.strip()]
+    units = sentences if len(sentences) >= num_stages else _split_subtitle_chunks(narration)
+    if len(units) < num_stages:
+        # Clean proportional fallback (34% / 34% / 32%)
+        d1 = round(total_dur * 0.34, 3)
+        d2 = round(total_dur * 0.34, 3)
+        d3 = round(total_dur - d1 - d2, 3)
+        return [d1, d2, d3]
+
+    weights = [max(2.0, _visual_len(u)) for u in units]
+    total_weight = sum(weights)
+    cum_ratios: list[float] = []
+    running = 0.0
+    for w in weights[:-1]:
+        running += w
+        cum_ratios.append(running / total_weight)
+
+    # Pick natural sentence end-points nearest to 34% and 68% of speech duration
+    target_t1_ratio = 0.34
+    target_t2_ratio = 0.68
+
+    r1 = min(cum_ratios, key=lambda r: abs(r - target_t1_ratio))
+    candidates_r2 = [r for r in cum_ratios if r > r1 + 0.14]
+    r2 = (
+        min(candidates_r2, key=lambda r: abs(r - target_t2_ratio))
+        if candidates_r2
+        else max(r1 + 0.25, target_t2_ratio)
+    )
+
+    t1 = lead_sec + speech_dur * r1
+    t2 = lead_sec + speech_dur * r2
+
+    # Enforce safe minimum durations per stage so xfade never overlaps or clips
+    t1 = max(min_stage, min(t1, total_dur - 2 * min_stage))
+    t2 = max(t1 + min_stage, min(t2, total_dur - min_stage))
+
+    d1 = round(t1, 3)
+    d2 = round(t2 - t1, 3)
+    d3 = round(total_dur - d1 - d2, 3)
+    return [d1, d2, d3]
+
+
 def _render_slide_images(
     briefing: DailyBriefing,
     slides: list[VideoSlide],
@@ -697,8 +795,9 @@ def _render_slide_images(
     templates_dir: Path,
     work_dir: Path,
     target_date: datetime,
-) -> list[Path]:
-    """Render all 9:16 vertical video slides via Playwright in a single browser session."""
+    video_mode: str = "deep",
+) -> list[list[Path]]:
+    """Render 9:16 vertical slides via Playwright (1 frame for intro/outro, 3 progressive state frames per story)."""
     env = Environment(
         loader=FileSystemLoader(str(templates_dir)),
         autoescape=select_autoescape(["html", "xml"]),
@@ -709,7 +808,7 @@ def _render_slide_images(
     issue_no = compute_issue_number(target_date)
     total_slides = len(slides)
 
-    image_paths: list[Path] = []
+    slide_frame_groups: list[list[Path]] = []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         try:
@@ -720,30 +819,266 @@ def _render_slide_images(
             page = context.new_page()
 
             for idx, slide in enumerate(slides):
-                html_str = template.render(
-                    briefing=briefing,
-                    slide=slide,
-                    slide_index=idx,
-                    total_slides=total_slides,
-                    issue_no=issue_no,
-                    weekday_cn=weekday_label,
+                is_story = slide.kind in ("sap", "ai") and slide.item is not None
+                stages: list[tuple[int, int]] = (
+                    [(1, 33), (2, 66), (3, 100)] if is_story else [(0, 100)]
                 )
-                slide_html = work_dir / f"slide_{idx:02d}.html"
-                slide_png = work_dir / f"slide_{idx:02d}.png"
-                slide_html.write_text(html_str, encoding="utf-8")
+                frame_paths: list[Path] = []
 
-                page.goto(slide_html.resolve().as_uri(), wait_until="networkidle")
-                page.evaluate("() => document.fonts.ready")
-                page.screenshot(
-                    path=str(slide_png),
-                    clip={"x": 0, "y": 0, "width": VIDEO_WIDTH, "height": VIDEO_HEIGHT},
-                    type="png",
-                )
-                image_paths.append(slide_png)
+                for stage_num, pct in stages:
+                    html_str = template.render(
+                        briefing=briefing,
+                        slide=slide,
+                        slide_index=idx,
+                        total_slides=total_slides,
+                        issue_no=issue_no,
+                        weekday_cn=weekday_label,
+                        stage=stage_num,
+                        stage_progress_pct=pct,
+                        video_mode=video_mode,
+                    )
+                    suffix = f"_s{stage_num}" if stage_num else ""
+                    slide_html = work_dir / f"slide_{idx:02d}{suffix}.html"
+                    slide_png = work_dir / f"slide_{idx:02d}{suffix}.png"
+                    slide_html.write_text(html_str, encoding="utf-8")
+
+                    page.goto(slide_html.resolve().as_uri(), wait_until="networkidle")
+                    page.evaluate("() => document.fonts.ready")
+
+                    if is_story and stage_num == 3:
+                        impact_bottom = page.evaluate(
+                            """() => {
+                                const el = document.querySelector('.impact-bar') || document.querySelector('.story-card');
+                                return el ? Math.round(el.getBoundingClientRect().bottom) : 0;
+                            }"""
+                        )
+                        if impact_bottom and impact_bottom > 1390:
+                            logger.warning(
+                                "分镜 %02d 底部卡片位置偏低 (bottom=%dpx)，可能接近 MarginV=%d 字幕区。",
+                                idx,
+                                impact_bottom,
+                                ASS_SUBTITLE_MARGIN_V,
+                            )
+
+                    page.screenshot(
+                        path=str(slide_png),
+                        clip={"x": 0, "y": 0, "width": VIDEO_WIDTH, "height": VIDEO_HEIGHT},
+                        type="png",
+                    )
+                    frame_paths.append(slide_png)
+
+                slide_frame_groups.append(frame_paths)
         finally:
             browser.close()
 
-    return image_paths
+    return slide_frame_groups
+
+
+def _encode_scene_segment(
+    ffmpeg_bin: str,
+    *,
+    frame_paths: list[Path],
+    norm_wav: Path,
+    seg_ass_filter: str,
+    seg_mp4: Path,
+    narration: str,
+    speech_dur: float,
+    total_dur: float,
+    scene_desc: str,
+) -> list[float]:
+    """Encode one video scene segment, applying smooth FFmpeg xfade across 3 progressive state frames."""
+    fade_out_start = max(0.0, total_dur - 0.25)
+
+    if len(frame_paths) == 3:
+        stage_durs = _compute_stage_durations(
+            narration,
+            lead_sec=LEAD_SILENCE_SEC,
+            speech_dur=speech_dur,
+            total_dur=total_dur,
+            num_stages=3,
+        )
+        d1, d2, d3 = stage_durs
+        xf = round(min(STAGE_XFADE_SEC, min(d1, d2, d3) * 0.38), 3)
+        offset1 = d1
+        offset2 = d1 + d2
+
+        filter_complex = (
+            f"[0:v]format=yuv420p,setsar=1[v0];"
+            f"[1:v]format=yuv420p,setsar=1[v1];"
+            f"[2:v]format=yuv420p,setsar=1[v2];"
+            f"[v0][v1]xfade=transition=fade:duration={xf:.3f}:offset={offset1:.3f}[v01];"
+            f"[v01][v2]xfade=transition=fade:duration={xf:.3f}:offset={offset2:.3f},"
+            f"ass='{seg_ass_filter}',"
+            f"fade=t=in:st=0:d=0.22,"
+            f"fade=t=out:st={fade_out_start:.3f}:d=0.22[vout]"
+        )
+
+        _run_cmd(
+            [
+                ffmpeg_bin,
+                "-y",
+                "-loop",
+                "1",
+                "-framerate",
+                str(VIDEO_FPS),
+                "-t",
+                f"{d1 + xf:.3f}",
+                "-i",
+                str(frame_paths[0]),
+                "-loop",
+                "1",
+                "-framerate",
+                str(VIDEO_FPS),
+                "-t",
+                f"{d2 + xf:.3f}",
+                "-i",
+                str(frame_paths[1]),
+                "-loop",
+                "1",
+                "-framerate",
+                str(VIDEO_FPS),
+                "-t",
+                f"{d3:.3f}",
+                "-i",
+                str(frame_paths[2]),
+                "-i",
+                str(norm_wav),
+                "-filter_complex",
+                filter_complex,
+                "-map",
+                "[vout]",
+                "-map",
+                "3:a",
+                "-t",
+                f"{total_dur:.3f}",
+                "-c:v",
+                "libx264",
+                "-tune",
+                "stillimage",
+                "-preset",
+                "superfast",
+                "-crf",
+                "22",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "160k",
+                "-shortest",
+                str(seg_mp4),
+            ],
+            desc=scene_desc,
+        )
+        return stage_durs
+
+    # Single-frame scene (intro / outro)
+    vf = (
+        f"ass='{seg_ass_filter}',"
+        f"fade=t=in:st=0:d=0.22,"
+        f"fade=t=out:st={fade_out_start:.3f}:d=0.22"
+    )
+    _run_cmd(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-loop",
+            "1",
+            "-framerate",
+            str(VIDEO_FPS),
+            "-i",
+            str(frame_paths[0]),
+            "-i",
+            str(norm_wav),
+            "-vf",
+            vf,
+            "-t",
+            f"{total_dur:.3f}",
+            "-c:v",
+            "libx264",
+            "-tune",
+            "stillimage",
+            "-preset",
+            "superfast",
+            "-crf",
+            "22",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "160k",
+            "-shortest",
+            str(seg_mp4),
+        ],
+        desc=scene_desc,
+    )
+    return [total_dur]
+
+
+def _mix_optional_bgm(
+    ffmpeg_bin: str,
+    ffprobe_bin: str,
+    *,
+    concat_mp4: Path,
+    final_mp4: Path,
+    bgm_path: Path | None,
+) -> bool:
+    """Optionally mix looping subtle BGM (-26dB, 2s outro fade-out) with lossless video stream copy."""
+    if not bgm_path or not bgm_path.exists() or bgm_path.stat().st_size < 1024:
+        shutil.move(str(concat_mp4), str(final_mp4))
+        logger.info("未检测到有效 BGM 文件 (%s)，保持纯人声干净口播。", bgm_path or DEFAULT_BGM_PATH)
+        return False
+
+    total_dur = _probe_duration(ffprobe_bin, concat_mp4)
+    fade_out_dur = min(BGM_FADE_OUT_SEC, max(0.5, total_dur * 0.25))
+    fade_out_start = max(0.0, total_dur - fade_out_dur)
+    fade_in_dur = min(BGM_FADE_IN_SEC, max(0.2, total_dur * 0.1))
+
+    filter_complex = (
+        f"[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,"
+        f"volume={BGM_VOLUME_DB},"
+        f"afade=t=in:st=0:d={fade_in_dur:.2f},"
+        f"atrim=0:{total_dur:.3f},"
+        f"afade=t=out:st={fade_out_start:.3f}:d={fade_out_dur:.2f}[bgm];"
+        f"[0:a][bgm]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]"
+    )
+
+    _run_cmd(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-i",
+            str(concat_mp4),
+            "-stream_loop",
+            "-1",
+            "-i",
+            str(bgm_path),
+            "-filter_complex",
+            filter_complex,
+            "-map",
+            "0:v",
+            "-map",
+            "[aout]",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "160k",
+            "-movflags",
+            "+faststart",
+            str(final_mp4),
+        ],
+        desc="混入轻 BGM 并导出高清 MP4",
+    )
+    logger.info(
+        "已混入轻 BGM: %s（循环铺底，音量 %s，结尾 %.1fs 淡出）",
+        bgm_path,
+        BGM_VOLUME_DB,
+        fade_out_dur,
+    )
+    return True
 
 
 def generate_video(
@@ -753,9 +1088,14 @@ def generate_video(
     output_dir: Path,
     target_date: datetime,
     tts_provider: str | None = None,
+    video_mode: str | None = None,
     pronunciation_map_path: Path | None = None,
+    bgm_path: Path | None = None,
 ) -> tuple[Path, Path]:
-    """Generate a 1080x1920 vertical Chinese news short video with timed subtitles.
+    """Generate a 1080x1920 vertical Chinese news short video with 3-stage highlights and timed subtitles.
+
+    Supports `video_mode="deep"` (~3 min, default) or `video_mode="short"` (~90s),
+    plus optional subtle looping BGM from `assets/bgm.mp3` (-26dB, 2s fade-out).
 
     Returns (mp4_path, ass_subtitle_path).
     """
@@ -765,15 +1105,26 @@ def generate_video(
         logger.warning("未知 TTS_PROVIDER='%s'，自动回退使用免费 edge-tts。", provider)
         provider = "edge"
 
+    mode = (video_mode or os.getenv("VIDEO_MODE") or "deep").strip().lower()
+    if mode not in VALID_VIDEO_MODES:
+        logger.warning("未知 VIDEO_MODE='%s'，自动回退使用 deep 模式。", mode)
+        mode = "deep"
+
+    resolved_bgm = bgm_path
+    if resolved_bgm is None:
+        env_bgm = os.getenv("BGM_PATH", "").strip()
+        resolved_bgm = Path(env_bgm) if env_bgm else DEFAULT_BGM_PATH
+
     pron_map = load_pronunciation_map(pronunciation_map_path)
     output_dir.mkdir(parents=True, exist_ok=True)
     mp4_path = output_dir / "daily_video.mp4"
     ass_path = output_dir / "daily_video.ass"
 
-    slides = _build_slides(briefing)
+    slides = _build_slides(briefing, video_mode=mode)
     font_name = _select_ass_font()
     logger.info(
-        "开始生成 9:16 短视频（共 %d 个分镜 | 配音引擎: %s | 发音词条: %d | 字幕字体: %s | MarginV=%d）...",
+        "开始生成 9:16 短视频（模式: %s | 共 %d 个分镜 | 配音: %s | 发音词条: %d | 字幕: %s MarginV=%d）...",
+        mode,
         len(slides),
         provider,
         len(pron_map),
@@ -784,23 +1135,25 @@ def generate_video(
     with tempfile.TemporaryDirectory(prefix="sap_ai_video_") as tmp_name:
         work_dir = Path(tmp_name)
 
-        # 1. Render 9:16 slide PNGs
-        slide_pngs = _render_slide_images(
+        # 1. Render 9:16 progressive state PNGs (1 frame for intro/outro, 3 frames per story)
+        slide_frame_groups = _render_slide_images(
             briefing,
             slides,
             templates_dir=templates_dir,
             work_dir=work_dir,
             target_date=target_date,
+            video_mode=mode,
         )
-        logger.info("已渲染 %d 张 1080×1920 竖屏分镜画面。", len(slide_pngs))
+        total_pngs = sum(len(g) for g in slide_frame_groups)
+        logger.info("已渲染 %d 张 1080×1920 竖屏状态帧画面（含每条新闻 3 阶段高亮）。", total_pngs)
 
-        # 2. Synthesize per-scene audio (with TTS pronunciation map) and single-pass encode with burned subtitles
+        # 2. Synthesize per-scene audio and single-pass encode with xfade + burned ASS subtitles
         segment_paths: list[Path] = []
         subtitle_timeline: list[tuple[float, float, str]] = []
-        segment_stats: list[tuple[str, int, float]] = []
+        segment_stats: list[tuple[str, int, float, list[float]]] = []
         elapsed = 0.0
 
-        for idx, (slide, png_path) in enumerate(zip(slides, slide_pngs)):
+        for idx, (slide, frame_paths) in enumerate(zip(slides, slide_frame_groups)):
             norm_wav, speech_dur, total_dur = _synthesize_scene_audio(
                 ffmpeg_bin,
                 ffprobe_bin,
@@ -811,7 +1164,6 @@ def generate_video(
                 pronunciation_map=pron_map,
             )
             char_count = len(re.sub(r"\s+", "", slide.narration))
-            segment_stats.append((slide.label or f"分镜#{idx}", char_count, total_dur))
 
             # Subtitles always use the original unmapped slide.narration
             subtitle_timeline.append((elapsed + LEAD_SILENCE_SEC, speech_dur, slide.narration))
@@ -825,60 +1177,31 @@ def generate_video(
                 .replace("'", "\\'")
             )
 
-            fade_out_start = max(0.0, total_dur - 0.25)
             seg_mp4 = work_dir / f"seg_{idx:02d}.mp4"
-            vf = (
-                f"ass='{seg_ass_filter}',"
-                f"fade=t=in:st=0:d=0.22,"
-                f"fade=t=out:st={fade_out_start:.3f}:d=0.22"
+            stage_durs = _encode_scene_segment(
+                ffmpeg_bin,
+                frame_paths=frame_paths,
+                norm_wav=norm_wav,
+                seg_ass_filter=seg_ass_filter,
+                seg_mp4=seg_mp4,
+                narration=slide.narration,
+                speech_dur=speech_dur,
+                total_dur=total_dur,
+                scene_desc=f"合成视频分镜 {idx + 1}/{len(slides)}",
             )
-
-            _run_cmd(
-                [
-                    ffmpeg_bin,
-                    "-y",
-                    "-loop",
-                    "1",
-                    "-framerate",
-                    str(VIDEO_FPS),
-                    "-i",
-                    str(png_path),
-                    "-i",
-                    str(norm_wav),
-                    "-vf",
-                    vf,
-                    "-t",
-                    f"{total_dur:.3f}",
-                    "-c:v",
-                    "libx264",
-                    "-tune",
-                    "stillimage",
-                    "-preset",
-                    "superfast",
-                    "-crf",
-                    "22",
-                    "-pix_fmt",
-                    "yuv420p",
-                    "-c:a",
-                    "aac",
-                    "-b:a",
-                    "160k",
-                    "-shortest",
-                    str(seg_mp4),
-                ],
-                desc=f"合成视频分镜 {idx + 1}/{len(slides)}",
-            )
+            segment_stats.append((slide.label or f"分镜#{idx}", char_count, total_dur, stage_durs))
             segment_paths.append(seg_mp4)
             elapsed += total_dur
 
         # 3. Write full combined ASS subtitle file for archival / external players
         _write_ass_subtitles(subtitle_timeline, ass_path, font_name)
 
-        # 4. Losslessly concatenate all segments into final faststart MP4
+        # 4. Losslessly concatenate all segments, then optionally mix subtle looping BGM (-26dB + 2s fade-out)
         concat_file = work_dir / "concat.txt"
         concat_lines = [f"file '{seg.resolve().as_posix()}'" for seg in segment_paths]
         concat_file.write_text("\n".join(concat_lines) + "\n", encoding="utf-8")
 
+        concat_mp4 = work_dir / "concat_raw.mp4"
         _run_cmd(
             [
                 ffmpeg_bin,
@@ -893,21 +1216,42 @@ def generate_video(
                 "copy",
                 "-movflags",
                 "+faststart",
-                str(mp4_path),
+                str(concat_mp4),
             ],
-            desc="无损拼接并导出高清 MP4",
+            desc="无损拼接视频分镜",
+        )
+
+        bgm_applied = _mix_optional_bgm(
+            ffmpeg_bin,
+            ffprobe_bin,
+            concat_mp4=concat_mp4,
+            final_mp4=mp4_path,
+            bgm_path=resolved_bgm,
         )
 
     final_dur = _probe_duration(ffprobe_bin, mp4_path)
     size_mb = mp4_path.stat().st_size / (1024 * 1024)
-    total_chars = sum(c for _, c, _ in segment_stats)
+    total_chars = sum(c for _, c, _, _ in segment_stats)
     mid_chars = len(re.sub(r"\s+", "", briefing.mid_rehook or ""))
     mins, secs = divmod(int(round(final_dur)), 60)
-    in_target = "达标(170~200s)" if 170.0 <= final_dur <= 200.0 else "偏离170~200s区间"
 
-    logger.info("=== 短视频分段口播字数与时长统计 ===")
-    for label, chars, dur in segment_stats:
-        logger.info("  - %-18s : %3d 字 | %.1fs", label, chars, dur)
+    if mode == "short":
+        lo, hi = 75.0, 105.0
+    else:
+        lo, hi = 170.0, 200.0
+    in_target = (
+        f"达标({int(lo)}~{int(hi)}s)"
+        if lo <= final_dur <= hi
+        else f"偏离{int(lo)}~{int(hi)}s区间"
+    )
+
+    logger.info("=== 短视频分段口播字数、状态帧切分与时长统计 [mode=%s | BGM=%s] ===", mode, "已混入(-26dB)" if bgm_applied else "无")
+    for label, chars, dur, st_durs in segment_stats:
+        if len(st_durs) == 3:
+            st_info = f" | 3帧({st_durs[0]:.1f}s→{st_durs[1]:.1f}s→{st_durs[2]:.1f}s)"
+        else:
+            st_info = ""
+        logger.info("  - %-18s : %3d 字 | %.1fs%s", label, chars, dur, st_info)
     if mid_chars:
         logger.info("  - （含中段过门 mid_rehook : %d 字，已衔接在第3条开场）", mid_chars)
     logger.info(

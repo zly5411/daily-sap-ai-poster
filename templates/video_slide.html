@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1080, initial-scale=1.0" />
-  <title>Video Slide - {{ slide.kind }}</title>
+  <title>Video Slide - {{ slide.kind }} (Stage {{ stage }})</title>
   <style>
     :root {
       --navy-950: #0A1525;
@@ -15,6 +15,7 @@
       --ai-indigo-soft: #EDF2F8;
       --gold: #C89B3C;
       --gold-light: #E8CA82;
+      --gold-soft: #FBF6EA;
       --paper: #F5F2EB;
       --card: #FFFFFF;
       --border: #E2DDD2;
@@ -51,32 +52,30 @@
       overflow: hidden;
     }
 
-    /* Progress bar along very top */
+    /* Ultra-thin global chapter progress bar pinned along the very top */
     .progress-track {
       position: absolute;
       top: 0;
       left: 0;
       width: 1080px;
-      height: 10px;
+      height: 6px;
       background: rgba(255, 255, 255, 0.14);
       display: flex;
-      gap: 6px;
-      padding: 0 8px;
-      z-index: 2;
+      gap: 4px;
+      padding: 0;
+      z-index: 10;
     }
 
     .canvas.light .progress-track {
-      background: rgba(15, 32, 56, 0.08);
+      background: rgba(15, 32, 56, 0.16);
     }
 
     .progress-seg {
       flex: 1;
       height: 100%;
-      background: rgba(255, 255, 255, 0.18);
-    }
-
-    .canvas.light .progress-seg {
-      background: rgba(15, 32, 56, 0.12);
+      background: rgba(255, 255, 255, 0.22);
+      position: relative;
+      overflow: hidden;
     }
 
     .progress-seg.done {
@@ -84,16 +83,21 @@
     }
 
     .progress-seg.active {
-      background: var(--sap-blue);
+      background: rgba(255, 255, 255, 0.26);
     }
 
-    .canvas.dark .progress-seg.active {
+    .progress-fill {
+      height: 100%;
       background: #FFFFFF;
+    }
+
+    .canvas.light .progress-fill {
+      background: var(--sap-blue);
     }
 
     /* Top bar */
     .top-bar {
-      padding: 62px 72px 26px 72px;
+      padding: 46px 72px 22px 72px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -120,7 +124,7 @@
     }
 
     .pill {
-      padding: 5px 14px;
+      padding: 4px 14px;
       border: 1.5px solid var(--gold);
       color: var(--gold-light);
       font-weight: 700;
@@ -128,14 +132,14 @@
       letter-spacing: 0.1em;
     }
 
-    /* Subtitle safe dock at bottom */
+    /* Subtitle safe dock at bottom — generously clears MarginV=440 subtitles (~y=1410..1495) with 35px+ breathing room */
     .subtitle-safe-zone {
-      height: 390px;
+      height: 540px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 0 72px 52px 72px;
+      padding: 0 72px 48px 72px;
     }
 
     .footer-line {
@@ -174,20 +178,20 @@
 
     .intro-body {
       flex: 1;
-      padding: 40px 72px 16px 72px;
+      padding: 36px 72px 12px 72px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 34px;
+      gap: 30px;
     }
 
     .kicker {
       display: flex;
       align-items: center;
       gap: 16px;
-      font-size: 23px;
+      font-size: 22px;
       font-weight: 700;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.16em;
       color: var(--gold-light);
     }
 
@@ -200,7 +204,7 @@
     }
 
     .intro-headline {
-      font-size: 70px;
+      font-size: 66px;
       font-weight: 700;
       line-height: 1.24;
       color: #FFFFFF;
@@ -208,28 +212,28 @@
     }
 
     .intro-sub {
-      font-size: 31px;
-      line-height: 1.58;
-      color: rgba(247, 245, 240, 0.84);
-      padding-left: 24px;
+      font-size: 29px;
+      line-height: 1.56;
+      color: rgba(247, 245, 240, 0.86);
+      padding-left: 22px;
       border-left: 5px solid var(--sap-blue);
     }
 
     .intro-toc {
-      margin-top: 10px;
+      margin-top: 6px;
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.15);
-      padding: 28px 34px;
+      padding: 24px 32px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
     .toc-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 25px;
+      font-size: 24px;
     }
 
     .toc-left {
@@ -256,11 +260,11 @@
 
     .toc-count {
       font-family: var(--font-mono);
-      font-size: 20px;
-      color: rgba(247, 245, 240, 0.62);
+      font-size: 19px;
+      color: rgba(247, 245, 240, 0.65);
     }
 
-    /* ==================== DEEP STORY SLIDE ==================== */
+    /* ==================== STORY SLIDE (3-STAGE PROGRESSIVE HIGHLIGHT) ==================== */
     .canvas.story {
       background-color: var(--paper);
       color: var(--ink-primary);
@@ -269,16 +273,16 @@
     .story .top-bar {
       background-color: var(--navy-900);
       color: #F7F5F0;
-      border-bottom: 5px solid var(--gold);
+      border-bottom: 4px solid var(--gold);
     }
 
     .story-body {
       flex: 1;
-      padding: 36px 72px 12px 72px;
+      padding: 20px 68px 10px 68px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 24px;
+      gap: 20px;
       min-height: 0;
     }
 
@@ -286,21 +290,22 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 14px;
-      border-bottom: 3px solid var(--navy-900);
+      padding-bottom: 11px;
+      border-bottom: 2.5px solid var(--navy-900);
+      flex-shrink: 0;
     }
 
     .section-left {
       display: flex;
-      align-items: baseline;
-      gap: 14px;
+      align-items: center;
+      gap: 12px;
     }
 
     .section-code {
       font-family: var(--font-mono);
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 700;
-      padding: 4px 13px;
+      padding: 3px 12px;
       background-color: var(--sap-blue);
       color: #FFFFFF;
     }
@@ -310,60 +315,123 @@
     }
 
     .section-name {
-      font-size: 36px;
-      font-weight: 700;
+      font-size: 32px;
+      font-weight: 800;
       color: var(--navy-950);
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
     }
 
-    .section-right {
+    .deep-ribbon {
+      padding: 4px 13px;
+      background-color: var(--gold);
+      color: var(--navy-950);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    /* 3-Step Visual Beat Indicator */
+    .stage-strip {
       display: flex;
       align-items: center;
-      gap: 14px;
-      font-family: var(--font-mono);
-      font-size: 19px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .stage-chip {
+      font-size: 16px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 3px;
+      background: rgba(15, 32, 56, 0.07);
       color: var(--ink-muted);
+      border: 1px solid transparent;
     }
 
-    .story-card {
-      background-color: var(--card);
-      border: 1.5px solid var(--border);
-      border-top: 8px solid var(--sap-blue);
-      padding: 40px 46px 40px 46px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-      box-shadow: 0 18px 40px rgba(15, 32, 56, 0.06);
+    .stage-chip.done {
+      background: rgba(200, 155, 60, 0.16);
+      color: #8A6112;
+      border-color: rgba(200, 155, 60, 0.4);
     }
 
-    .canvas.ai-theme .story-card {
-      border-top-color: var(--navy-900);
+    .stage-chip.active {
+      background: var(--navy-900);
+      color: var(--gold-light);
+      border-color: var(--gold);
     }
 
-    .story-meta-row {
+    /* Hero Metric Strip */
+    .metric-hero {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 18px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-left: 8px solid var(--sap-blue);
+      padding: 18px 28px;
+      flex-shrink: 0;
+    }
+
+    .canvas.ai-theme .metric-hero {
+      border-left-color: var(--navy-900);
+    }
+
+    .metric-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .metric-kicker {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+    }
+
+    .metric-value {
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--sap-blue);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .canvas.ai-theme .metric-value {
+      color: var(--navy-900);
+    }
+
+    .metric-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      flex-shrink: 0;
     }
 
     .story-tag-group {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
     }
 
     .story-num {
       font-family: var(--font-mono);
-      font-size: 30px;
+      font-size: 24px;
       font-weight: 700;
       color: var(--border-strong);
     }
 
     .story-tag {
-      font-size: 23px;
+      font-size: 21px;
       font-weight: 700;
-      padding: 6px 18px;
+      padding: 5px 16px;
       background-color: var(--sap-blue-soft);
       color: var(--sap-blue);
       border: 1.5px solid rgba(10, 110, 209, 0.25);
@@ -375,42 +443,54 @@
       border-color: rgba(15, 32, 56, 0.22);
     }
 
-    .story-source-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 2px;
-    }
-
     .story-source {
-      font-size: 21px;
+      font-size: 18px;
       font-weight: 600;
-      color: var(--ink-secondary);
-    }
-
-    .story-domain {
-      font-family: var(--font-mono);
-      font-size: 16px;
       color: var(--ink-muted);
     }
 
+    /* Main Content Card */
+    .story-card {
+      flex: 0 0 auto;
+      background-color: var(--card);
+      border: 1.5px solid var(--border);
+      border-top: 6px solid var(--sap-blue);
+      padding: 30px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 24px;
+      box-shadow: 0 14px 34px rgba(15, 32, 56, 0.05);
+    }
+
+    .canvas.ai-theme .story-card {
+      border-top-color: var(--navy-900);
+    }
+
+    .headline-block {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 4px 0;
+    }
+
     .story-title {
-      font-size: 48px;
-      font-weight: 700;
-      line-height: 1.28;
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1.26;
       color: var(--ink-primary);
       letter-spacing: 0.01em;
     }
 
     .story-divider {
-      width: 88px;
+      width: 76px;
       height: 4px;
       background-color: var(--gold);
     }
 
     .story-summary {
-      font-size: 30px;
-      line-height: 1.56;
+      font-size: 27px;
+      line-height: 1.52;
       color: var(--ink-secondary);
       font-weight: 400;
     }
@@ -418,16 +498,17 @@
     /* Key Takeaways Block */
     .keypoints-box {
       background-color: #FAF8F4;
-      border: 1px solid var(--border);
-      padding: 24px 28px;
+      border: 1.5px solid var(--border);
+      border-left: 6px solid transparent;
+      padding: 20px 26px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .keypoints-label {
       font-family: var(--font-mono);
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       letter-spacing: 0.14em;
       color: var(--sap-blue);
@@ -440,17 +521,17 @@
     .keypoint-row {
       display: flex;
       align-items: flex-start;
-      gap: 14px;
-      font-size: 26px;
-      line-height: 1.48;
+      gap: 13px;
+      font-size: 24px;
+      line-height: 1.44;
       color: var(--ink-primary);
     }
 
     .kp-bullet {
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       background: var(--sap-blue);
-      margin-top: 13px;
+      margin-top: 12px;
       flex-shrink: 0;
     }
 
@@ -458,32 +539,113 @@
       background: var(--navy-900);
     }
 
-    /* Impact Highlight Callout */
+    /* Impact & Actionable Takeaway Callout */
     .impact-bar {
       background-color: var(--navy-900);
       color: #F7F5F0;
-      border-left: 6px solid var(--gold);
-      padding: 22px 28px;
+      border: 2px solid transparent;
+      border-left: 7px solid var(--gold);
+      padding: 20px 28px;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      flex-shrink: 0;
     }
 
     .impact-kicker {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       letter-spacing: 0.14em;
       color: var(--gold-light);
     }
 
     .impact-text {
-      font-size: 27px;
-      line-height: 1.5;
+      font-size: 25px;
+      line-height: 1.46;
       color: #FFFFFF;
       font-weight: 500;
     }
 
-    /* Compact Section Progress Strip */
+    .takeaway-line {
+      margin-top: 2px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(232, 202, 130, 0.25);
+      font-size: 22px;
+      line-height: 1.44;
+      color: var(--gold-light);
+      font-weight: 600;
+    }
+
+    /* ==================== PROGRESSIVE HIGHLIGHT STATES (STAGE 1 -> 2 -> 3) ==================== */
+    /* Stage 1: Title & Hero Metric POP; Keypoints & Impact softly receded */
+    .canvas.stage-1 .metric-hero {
+      background: #FFFFFF;
+      border-color: rgba(10, 110, 209, 0.42);
+      border-left-width: 10px;
+      box-shadow: 0 12px 28px rgba(10, 110, 209, 0.12);
+    }
+
+    .canvas.ai-theme.stage-1 .metric-hero {
+      border-color: rgba(200, 155, 60, 0.65);
+      border-left-color: var(--gold);
+      box-shadow: 0 12px 28px rgba(15, 32, 56, 0.14);
+    }
+
+    .canvas.stage-1 .keypoints-box {
+      opacity: 0.32;
+    }
+
+    .canvas.stage-1 .impact-bar {
+      opacity: 0.30;
+    }
+
+    /* Stage 2: Key Takeaways Box POP; Hero Metric & Summary gently step back */
+    .canvas.stage-2 .metric-hero {
+      opacity: 0.62;
+    }
+
+    .canvas.stage-2 .headline-block {
+      opacity: 0.68;
+    }
+
+    .canvas.stage-2 .keypoints-box {
+      background-color: #FFFFFF;
+      border-color: rgba(10, 110, 209, 0.45);
+      border-left: 8px solid var(--sap-blue);
+      box-shadow: 0 12px 30px rgba(10, 110, 209, 0.13);
+    }
+
+    .canvas.ai-theme.stage-2 .keypoints-box {
+      border-color: rgba(15, 32, 56, 0.35);
+      border-left: 8px solid var(--gold);
+      box-shadow: 0 12px 30px rgba(15, 32, 56, 0.12);
+    }
+
+    .canvas.stage-2 .keypoint-row {
+      font-weight: 600;
+    }
+
+    .canvas.stage-2 .impact-bar {
+      opacity: 0.32;
+    }
+
+    /* Stage 3: Impact & Actionable Takeaway POP; Upper card steps back cleanly */
+    .canvas.stage-3 .metric-hero {
+      opacity: 0.52;
+    }
+
+    .canvas.stage-3 .story-card {
+      opacity: 0.62;
+    }
+
+    .canvas.stage-3 .impact-bar {
+      background-color: #0B1B31;
+      border-color: rgba(200, 155, 60, 0.72);
+      border-left: 9px solid var(--gold);
+      box-shadow: 0 16px 36px rgba(15, 32, 56, 0.28);
+    }
+
+    /* Compact Section Progress Strip fallback */
     .story-outline {
       background: #ECE8DE;
       border: 1px solid var(--border-strong);
@@ -507,21 +669,21 @@
 
     .outro-body {
       flex: 1;
-      padding: 40px 72px 16px 72px;
+      padding: 36px 72px 12px 72px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 36px;
+      gap: 32px;
     }
 
     .insight-card {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(200, 155, 60, 0.42);
       border-left: 8px solid var(--gold);
-      padding: 48px 48px;
+      padding: 42px 44px;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 22px;
     }
 
     .insight-heading {
@@ -531,7 +693,7 @@
     }
 
     .insight-title-cn {
-      font-size: 32px;
+      font-size: 30px;
       font-weight: 700;
       letter-spacing: 0.16em;
       color: var(--gold-light);
@@ -539,15 +701,15 @@
 
     .insight-title-en {
       font-family: var(--font-mono);
-      font-size: 20px;
+      font-size: 19px;
       letter-spacing: 0.14em;
       color: rgba(247, 245, 240, 0.5);
     }
 
     .insight-quote {
       font-family: var(--font-serif);
-      font-size: 44px;
-      line-height: 1.58;
+      font-size: 40px;
+      line-height: 1.56;
       color: #FFFFFF;
       font-weight: 500;
     }
@@ -571,10 +733,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 24px 32px;
+      padding: 22px 30px;
       background: rgba(10, 110, 209, 0.2);
       border: 1px solid rgba(10, 110, 209, 0.45);
-      font-size: 25px;
+      font-size: 24px;
       color: #E8F1FC;
     }
 
@@ -584,11 +746,15 @@
   </style>
 </head>
 <body>
-  <main class="canvas {{ slide.theme_class }}">
-    <!-- Top Progress Bar -->
+  <main class="canvas {{ slide.theme_class }}{% if stage %} stage-{{ stage }}{% endif %}">
+    <!-- Ultra-thin Top Global Chapter Progress Bar -->
     <div class="progress-track">
       {% for i in range(total_slides) %}
-      <div class="progress-seg {% if i < slide_index %}done{% elif i == slide_index %}active{% endif %}"></div>
+      <div class="progress-seg {% if i < slide_index %}done{% elif i == slide_index %}active{% endif %}">
+        {% if i == slide_index %}
+        <div class="progress-fill" style="width: {{ stage_progress_pct | default(100) }}%;"></div>
+        {% endif %}
+      </div>
       {% endfor %}
     </div>
 
@@ -603,7 +769,13 @@
 
     {% if slide.kind == "intro" %}
     <section class="intro-body">
-      <div class="kicker">DEEP BRIEFING · 每日两分半深度播报</div>
+      <div class="kicker">
+        {% if video_mode == "short" %}
+        EXPRESS BRIEFING · 90 秒核心速览
+        {% else %}
+        DEEP BRIEFING · 每日 3 分钟深度播报
+        {% endif %}
+      </div>
       <h1 class="intro-headline">{{ briefing.headline }}</h1>
       <p class="intro-sub">{{ briefing.video_hook }}</p>
 
@@ -633,34 +805,42 @@
         <div class="section-left">
           <span class="section-code">{{ slide.section_code }}</span>
           <h2 class="section-name">{{ slide.section_title }}</h2>
+          {% if slide.item.is_deep_dive %}
+          <span class="deep-ribbon">★ 深度拆解</span>
+          {% endif %}
         </div>
-        <div class="section-right">
-          <span>{{ slide.section_en }}</span>
-          <span>· {{ slide_index + 1 }}/{{ total_slides }}</span>
+        <div class="stage-strip">
+          <span class="stage-chip {% if stage == 1 %}active{% elif stage > 1 %}done{% endif %}">01 聚焦</span>
+          <span class="stage-chip {% if stage == 2 %}active{% elif stage > 2 %}done{% endif %}">02 拆解</span>
+          <span class="stage-chip {% if stage == 3 %}active{% endif %}">03 启示</span>
         </div>
       </div>
 
-      <article class="story-card">
-        <div class="story-meta-row">
+      <!-- Metric Highlight Hero Strip -->
+      <div class="metric-hero">
+        <div class="metric-left">
+          <span class="metric-kicker">{{ "KEY METRIC · 核心看点数字" if slide.item.metric_highlight else "FOCUS TOPIC · 主题焦点" }}</span>
+          <div class="metric-value">{{ slide.item.metric_highlight or slide.item.tag }}</div>
+        </div>
+        <div class="metric-right">
           <div class="story-tag-group">
             <span class="story-num">{{ slide.item_num }}</span>
             <span class="story-tag">{{ slide.item.tag }}</span>
           </div>
-          <div class="story-source-wrap">
-            <span class="story-source">{{ slide.item.source }}</span>
-            {% if slide.source_domain %}
-            <span class="story-domain">{{ slide.source_domain }}</span>
-            {% endif %}
-          </div>
+          <span class="story-source">{{ slide.item.source }}{% if slide.source_domain %} · {{ slide.source_domain }}{% endif %}</span>
         </div>
+      </div>
 
-        <h1 class="story-title">{{ slide.item.title }}</h1>
-        <div class="story-divider"></div>
-        <p class="story-summary">{{ slide.item.summary }}</p>
+      <article class="story-card">
+        <div class="headline-block">
+          <h1 class="story-title">{{ slide.item.title }}</h1>
+          <div class="story-divider"></div>
+          <p class="story-summary">{{ slide.item.summary }}</p>
+        </div>
 
         {% if slide.item.key_points %}
         <div class="keypoints-box">
-          <div class="keypoints-label">KEY TAKEAWAYS · 核心看点</div>
+          <div class="keypoints-label">KEY TAKEAWAYS · 硬核核心看点</div>
           {% for kp in slide.item.key_points[:3] %}
           <div class="keypoint-row">
             <span class="kp-bullet"></span>
@@ -671,10 +851,15 @@
         {% endif %}
       </article>
 
-      {% if slide.item.impact %}
+      {% if slide.item.impact or slide.item.actionable_takeaway %}
       <div class="impact-bar">
-        <div class="impact-kicker">IMPACT · 影响与启示</div>
+        <div class="impact-kicker">IMPACT & ACTION · 边界影响与一线实操</div>
+        {% if slide.item.impact %}
         <div class="impact-text">{{ slide.item.impact }}</div>
+        {% endif %}
+        {% if slide.item.actionable_takeaway %}
+        <div class="takeaway-line">▸ 一线实操：{{ slide.item.actionable_takeaway }}</div>
+        {% endif %}
       </div>
       {% else %}
       <div class="story-outline">
@@ -711,7 +896,7 @@
     <!-- Bottom Subtitle Safe Dock + Footer -->
     <div class="subtitle-safe-zone">
       <footer class="footer-line">
-        <span>DAILY SAP × AI DEEP BRIEFING</span>
+        <span>DAILY SAP × AI {{ "EXPRESS" if video_mode == "short" else "DEEP" }} BRIEFING · {{ slide_index + 1 }}/{{ total_slides }}</span>
         <span style="font-family: var(--font-mono);">{{ briefing.date_str }}</span>
       </footer>
     </div>

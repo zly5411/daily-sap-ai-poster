@@ -21,6 +21,14 @@ on:
         required: false
         default: true
         type: boolean
+      video_mode:
+        description: "短视频时长模式：deep（约 3 分钟深度版）或 short（约 90 秒精简速览版）"
+        required: false
+        default: "deep"
+        type: choice
+        options:
+          - deep
+          - short
       with_xhs_slides:
         description: "同时生成小红书 3:4 八图轮播并打包 ZIP 上传 Release（默认开启）"
         required: false
@@ -63,7 +71,7 @@ jobs:
           echo "RUN_DATE=${RUN_DATE}" >> "$GITHUB_ENV"
           echo "Run date (Asia/Shanghai): ${RUN_DATE}"
 
-      - name: Generate daily briefing, poster, XHS 8-slides, and 3-min short video
+      - name: Generate daily briefing, poster, XHS 8-slides, and short video
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
@@ -72,6 +80,7 @@ jobs:
           TTS_PROVIDER: ${{ vars.TTS_PROVIDER || 'edge' }}
           EDGE_TTS_VOICE: ${{ vars.EDGE_TTS_VOICE || 'zh-CN-YunyangNeural' }}
           EDGE_TTS_RATE: ${{ vars.EDGE_TTS_RATE || '+10%' }}
+          VIDEO_MODE: ${{ inputs.video_mode || vars.VIDEO_MODE || 'deep' }}
           GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts' }}
           GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE || 'Kore' }}
         run: |
@@ -83,7 +92,7 @@ jobs:
             ARGS="${ARGS} --no-dedup"
           fi
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.with_video }}" != "false" ]; then
-            ARGS="${ARGS} --with-video --video-optional"
+            ARGS="${ARGS} --with-video --video-mode ${VIDEO_MODE} --video-optional"
           fi
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.with_xhs_slides }}" != "false" ]; then
             ARGS="${ARGS} --with-xhs-slides"
