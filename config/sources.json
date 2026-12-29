@@ -2,13 +2,13 @@
   "rss_sources": {
     "sap": [
       {
-        "name": "SAP News Center",
-        "url": "https://news.sap.com/feed/",
+        "name": "SAP News - AI",
+        "url": "https://news.sap.com/topics/artificial-intelligence/feed/",
         "enabled": true
       },
       {
-        "name": "SAP News - AI",
-        "url": "https://news.sap.com/topics/artificial-intelligence/feed/",
+        "name": "SAP Community - AI",
+        "url": "https://community.sap.com/khhcw49343/rss/board?board.id=artificial-intelligence-blog-sap",
         "enabled": true
       },
       {
@@ -17,8 +17,8 @@
         "enabled": true
       },
       {
-        "name": "SAP Community - AI",
-        "url": "https://community.sap.com/khhcw49343/rss/board?board.id=artificial-intelligence-blog-sap",
+        "name": "SAP News Center",
+        "url": "https://news.sap.com/feed/",
         "enabled": true
       }
     ],
@@ -42,6 +42,11 @@
         "name": "Google AI Blog",
         "url": "https://blog.google/technology/ai/rss/",
         "enabled": true
+      },
+      {
+        "name": "VentureBeat AI",
+        "url": "https://venturebeat.com/category/ai/feed/",
+        "enabled": true
       }
     ]
   },
@@ -50,7 +55,7 @@
       "enabled": false,
       "api_key_env": "BRAVE_SEARCH_API_KEY",
       "queries": {
-        "sap": "SAP BTP OR Joule OR S/4HANA AI news",
+        "sap": "SAP Business AI OR Joule OR BTP AI Core OR S/4HANA AI agent",
         "ai": "enterprise AI LLM agent breakthrough news"
       }
     }

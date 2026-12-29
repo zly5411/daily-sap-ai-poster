@@ -27,7 +27,48 @@ DEFAULT_USER_AGENT = (
 TRACKING_QUERY_PREFIXES = ("utm_", "fbclid", "gclid", "mc_cid", "mc_eid", "ref")
 
 
-def clean_html(raw_text: str, max_length: int = 420) -> str:
+SAP_AI_KEYWORDS = (
+    "ai",
+    "artificial intelligence",
+    "joule",
+    "agent",
+    "agentic",
+    "llm",
+    "genai",
+    "generative",
+    "copilot",
+    "machine learning",
+    "ml",
+    "ai core",
+    "ai launchpad",
+    "business ai",
+    "knowledge graph",
+    "rag",
+    "mcp",
+    "foundation model",
+    "deep learning",
+    "automation",
+    "人工智能",
+    "大模型",
+    "智能体",
+)
+
+
+def is_sap_ai_related(article: NewsArticle) -> bool:
+    """Return True if an SAP article has an explicit AI / Joule / Agent / LLM focus."""
+    if "ai" in article.source.lower():
+        return True
+    haystack = f"{article.title} {article.summary}".lower()
+    for kw in SAP_AI_KEYWORDS:
+        if kw.isascii() and len(kw) <= 3:
+            if re.search(rf"\b{re.escape(kw)}\b", haystack):
+                return True
+        elif kw in haystack:
+            return True
+    return False
+
+
+def clean_html(raw_text: str, max_length: int = 1000) -> str:
     """Strip HTML tags, unescape entities, collapse whitespace, and truncate cleanly."""
     if not raw_text:
         return ""
@@ -196,15 +237,20 @@ class RSSNewsProvider(NewsSourceProvider):
 
         results: list[NewsArticle] = []
         for entry in parsed.entries:
-            title = clean_html(str(entry.get("title", "")), max_length=200)
+            title = clean_html(str(entry.get("title", "")), max_length=220)
             link = normalize_url(str(entry.get("link", "")))
             if not title or not link:
                 continue
 
-            raw_summary = entry.get("summary") or entry.get("description") or ""
-            if not raw_summary and entry.get("content"):
+            raw_summary = str(entry.get("summary") or entry.get("description") or "")
+            content_body = ""
+            if entry.get("content"):
                 first_content = entry["content"][0]
-                raw_summary = first_content.get("value", "") if isinstance(first_content, dict) else ""
+                if isinstance(first_content, dict):
+                    content_body = str(first_content.get("value", ""))
+
+            # Prefer richer full content snippet when RSS summary is short
+            chosen_text = content_body if len(content_body) > len(raw_summary) else raw_summary
 
             results.append(
                 NewsArticle(
@@ -212,7 +258,7 @@ class RSSNewsProvider(NewsSourceProvider):
                     url=link,
                     source=name,
                     category=category,
-                    summary=clean_html(str(raw_summary), max_length=420),
+                    summary=clean_html(chosen_text, max_length=1000),
                     published_at=_parse_entry_datetime(entry),
                 )
             )
@@ -307,8 +353,8 @@ class NewsFetcher:
         no_dedup: bool = False,
         window_hours: int = 48,
         min_sap: int = 5,
-        min_ai: int = 6,
-        max_per_category: int = 15,
+        min_ai: int = 8,
+        max_per_category: int = 18,
     ) -> dict[Literal["sap", "ai"], list[NewsArticle]]:
         """Fetch, deduplicate, and select candidate articles for both SAP and AI categories."""
         sap_articles = self._collect_for_category(
@@ -353,7 +399,14 @@ class NewsFetcher:
 
         all_unique = list(unique_map.values())
         epoch_min = datetime.min.replace(tzinfo=timezone.utc)
-        all_unique.sort(key=lambda a: a.published_at or epoch_min, reverse=True)
+        if category == "sap":
+            # Prioritize SAP x AI relevant articles first, then recency
+            all_unique.sort(
+                key=lambda a: (1 if is_sap_ai_related(a) else 0, a.published_at or epoch_min),
+                reverse=True,
+            )
+        else:
+            all_unique.sort(key=lambda a: a.published_at or epoch_min, reverse=True)
 
         if no_dedup:
             unseen = all_unique
@@ -364,6 +417,28 @@ class NewsFetcher:
         cutoff = now - timedelta(hours=window_hours)
 
         recent = [a for a in unseen if a.published_at is not None and a.published_at >= cutoff]
+
+        if category == "sap":
+            recent_ai = [a for a in recent if is_sap_ai_related(a)]
+            unseen_ai = [a for a in unseen if is_sap_ai_related(a)]
+            if len(recent_ai) >= 3:
+                selected = recent_ai[:max_items]
+                logger.info(
+                    "[SAP] 最近 %dh 内命中 %d 条 SAP×AI 高相关候选",
+                    window_hours,
+                    len(selected),
+                )
+                return selected
+            if unseen_ai:
+                logger.info(
+                    "[SAP] 最近 %dh 内 SAP×AI 仅 %d 条，已自动优先汇总历史未读 SAP×AI 候选（共 %d 条）",
+                    window_hours,
+                    len(recent_ai),
+                    min(len(unseen_ai), max_items),
+                )
+                # Fill primarily with SAP x AI, plus recent general SAP only as minimal backup
+                selected = unseen_ai[:max_items]
+                return selected
 
         if len(recent) >= min_required:
             selected = recent[:max_items]

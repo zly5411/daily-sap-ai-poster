@@ -426,13 +426,14 @@
 
     <!-- Main Content -->
     <div class="content">
-      <!-- Section 1: SAP Focus -->
+      {% if briefing.sap_items %}
+      <!-- Section 1: SAP x AI Focus -->
       <section class="section">
         <div class="section-header">
           <div class="section-title-group">
             <span class="section-index">01</span>
-            <h2 class="section-title">SAP 焦点</h2>
-            <span class="section-en">SAP ECOSYSTEM</span>
+            <h2 class="section-title">SAP × AI 焦点</h2>
+            <span class="section-en">SAP BUSINESS AI</span>
           </div>
           <span class="section-count">{{ briefing.sap_items | length }} STORIES</span>
         </div>
@@ -455,13 +456,14 @@
           {% endfor %}
         </div>
       </section>
+      {% endif %}
 
       <!-- Section 2: Global AI Dispatch -->
       <section class="section">
         <div class="section-header ai-header">
           <div class="section-title-group">
-            <span class="section-index">02</span>
-            <h2 class="section-title">全球 AI 速递</h2>
+            <span class="section-index">{{ "02" if briefing.sap_items else "01" }}</span>
+            <h2 class="section-title">全球 AI 热点速递</h2>
             <span class="section-en">GLOBAL AI DISPATCH</span>
           </div>
           <span class="section-count">{{ briefing.ai_items | length }} STORIES</span>

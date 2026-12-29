@@ -33,7 +33,7 @@ def _build_pushplus_html(
     poster_url: str | None,
     video_url: str | None = None,
 ) -> str:
-    """Build clean HTML content optimized for WeChat PushPlus viewing."""
+    """Build rich HTML content optimized for WeChat PushPlus viewing."""
     parts: list[str] = []
 
     safe_poster = _safe_http_url(poster_url)
@@ -46,7 +46,7 @@ def _build_pushplus_html(
             f'style="max-width:100%;border-radius:6px;border:1px solid #e2ddd2;" />'
             f"</a></p>"
             f'<p style="text-align:center;font-size:12px;color:#666;margin:0 0 12px 0;">'
-            f'长按图片或<a href="{escaped_poster}" style="color:#0A6ED1;">点击查看 2x 高清原图</a></p>'
+            f'长按图片保存封面，或<a href="{escaped_poster}" style="color:#0A6ED1;">点击查看 2x 高清原图</a></p>'
         )
 
     safe_video = _safe_http_url(video_url)
@@ -56,9 +56,9 @@ def _build_pushplus_html(
             f'<div style="text-align:center;margin:0 0 16px 0;">'
             f'<a href="{escaped_video}" target="_blank" '
             f'style="display:inline-block;background:#0F2038;color:#E7C87E;'
-            f'padding:9px 18px;border-radius:6px;text-decoration:none;'
+            f'padding:10px 20px;border-radius:6px;text-decoration:none;'
             f'font-size:13px;font-weight:bold;border:1px solid #C89B3C;">'
-            f"▶ 下载今日 9:16 口播短视频 (MP4)</a></div>"
+            f"▶ 下载今日 9:16 深度口播短视频 (MP4)</a></div>"
         )
 
     parts.append(
@@ -67,9 +67,11 @@ def _build_pushplus_html(
     )
 
     def _append_items(section_title: str, accent_color: str, border_color: str, items: list) -> None:
+        if not items:
+            return
         parts.append(
             f'<h3 style="color:{accent_color};border-bottom:1px solid {border_color};'
-            f'padding-bottom:4px;font-size:15px;margin-top:14px;">{section_title}</h3>'
+            f'padding-bottom:4px;font-size:15px;margin-top:16px;">{section_title}</h3>'
         )
         for item in items:
             safe_link = _safe_http_url(getattr(item, "url", ""))
@@ -90,29 +92,82 @@ def _build_pushplus_html(
                 title_html = f"<b>{title_escaped}</b>"
                 link_badge = ""
 
+            kp_html = ""
+            key_points = getattr(item, "key_points", None) or []
+            if key_points:
+                kp_rows = "".join(
+                    f'<li style="margin:2px 0;color:#444;">{html.escape(kp)}</li>'
+                    for kp in key_points[:3]
+                )
+                kp_html = f'<ul style="margin:5px 0 5px 18px;padding:0;font-size:13px;line-height:1.55;">{kp_rows}</ul>'
+
+            impact_text = getattr(item, "impact", "") or ""
+            impact_html = ""
+            if impact_text:
+                impact_html = (
+                    f'<div style="font-size:12.5px;color:#0F2038;background:#F5F2EB;'
+                    f'border-left:3px solid #C89B3C;padding:5px 9px;margin:6px 0;border-radius:2px;">'
+                    f'<b>影响：</b>{html.escape(impact_text)}</div>'
+                )
+
             parts.append(
-                f'<p style="margin:10px 0;line-height:1.65;font-size:14px;">'
-                f'<b style="color:{accent_color};">[{html.escape(item.tag)}]</b> '
-                f"{title_html}<br/>"
-                f'<span style="color:#444;">{html.escape(item.summary)}</span><br/>'
-                f'<span style="color:#888;font-size:12px;">来源：{html.escape(item.source)}</span>'
-                f"{link_badge}</p>"
+                f'<div style="margin:12px 0;padding-bottom:10px;border-bottom:1px dashed #ece8de;font-size:14px;line-height:1.6;">'
+                f'<b style="color:{accent_color};">[{html.escape(item.tag)}]</b> {title_html}<br/>'
+                f'<span style="color:#444;">{html.escape(item.summary)}</span>'
+                f"{kp_html}{impact_html}"
+                f'<div style="margin-top:4px;font-size:12px;color:#888;">'
+                f"来源：{html.escape(item.source)}{link_badge}</div>"
+                f"</div>"
             )
 
-    _append_items("01 · SAP 焦点", "#0A6ED1", "#d9e6f5", briefing.sap_items)
-    _append_items("02 · 全球 AI 速递", "#0F2038", "#dcdcdc", briefing.ai_items)
+    if briefing.sap_items:
+        _append_items("01 · SAP × AI 焦点", "#0A6ED1", "#d9e6f5", briefing.sap_items)
+        _append_items("02 · 全球 AI 热点速递", "#0F2038", "#dcdcdc", briefing.ai_items)
+    else:
+        _append_items("01 · 全球 AI 热点速递", "#0F2038", "#dcdcdc", briefing.ai_items)
 
     parts.append(
         f'<div style="background:#0F2038;color:#fff;padding:12px 14px;border-left:4px solid #C89B3C;'
         f'margin-top:14px;border-radius:4px;font-size:14px;line-height:1.6;">'
-        f'<div style="color:#E7C87E;font-weight:bold;font-size:12px;margin-bottom:4px;">每日观察</div>'
+        f'<div style="color:#E7C87E;font-weight:bold;font-size:12px;margin-bottom:4px;">每日深度观察</div>'
         f"{html.escape(briefing.daily_insight)}</div>"
     )
 
-    parts.append(
-        f'<p style="margin-top:12px;font-size:13px;color:#555;">'
-        f"<b>短视频口播开场：</b>{html.escape(briefing.video_hook)}</p>"
-    )
+    # Ready-to-copy Xiaohongshu caption block (strictly no external links)
+    if briefing.xhs_title or briefing.xhs_content:
+        xhs_body_html = html.escape(briefing.xhs_content).replace("\n", "<br/>")
+        parts.append(
+            f'<div style="margin-top:16px;background:#FFF7F7;border:1px solid #F3D1D1;'
+            f'border-left:4px solid #FF2442;padding:12px 14px;border-radius:4px;font-size:13px;line-height:1.65;">'
+            f'<div style="color:#FF2442;font-weight:bold;font-size:13px;margin-bottom:6px;">'
+            f"📕 小红书成品文案（长按复制 · 已去外链防限流）</div>"
+            f'<div style="font-weight:bold;color:#141C27;margin-bottom:6px;">'
+            f"标题：{html.escape(briefing.xhs_title or briefing.headline)}</div>"
+            f'<div style="color:#333;">{xhs_body_html}</div>'
+            f"</div>"
+        )
+
+    # Explicit readable + copyable URL summary block for deep reading in mobile browser
+    all_items = list(briefing.sap_items) + list(briefing.ai_items)
+    url_rows: list[str] = []
+    for idx, item in enumerate(all_items, start=1):
+        safe_link = _safe_http_url(getattr(item, "url", ""))
+        if safe_link:
+            escaped_link = html.escape(safe_link, quote=True)
+            url_rows.append(
+                f'<p style="margin:6px 0;font-size:12px;line-height:1.5;word-break:break-all;">'
+                f'<b>{idx}. {html.escape(item.title)}</b><br/>'
+                f'<a href="{escaped_link}" target="_blank" style="color:#0A6ED1;">{html.escape(safe_link)}</a></p>'
+            )
+
+    if url_rows:
+        parts.append(
+            f'<div style="margin-top:16px;background:#F7F7F7;border:1px solid #E2E2E2;'
+            f'padding:12px 14px;border-radius:4px;">'
+            f'<div style="font-weight:bold;font-size:13px;color:#0F2038;margin-bottom:6px;">'
+            f"🔗 今日新闻原文 URL 汇总（点击或长按复制到浏览器打开）</div>"
+            f"{''.join(url_rows)}</div>"
+        )
 
     return "".join(parts)
 
@@ -122,7 +177,7 @@ def _build_markdown(
     poster_url: str | None,
     video_url: str | None = None,
 ) -> str:
-    """Build concise Markdown summary for ServerChan or WeCom text cards."""
+    """Build rich Markdown summary for ServerChan or WeCom text cards."""
     lines = [
         f"## {briefing.headline}",
         f"> 日期：{briefing.date_str}",
@@ -134,34 +189,59 @@ def _build_markdown(
 
     safe_video = _safe_http_url(video_url)
     if safe_video:
-        lines.append(f"[▶ 下载今日 9:16 口播短视频 (MP4)]({safe_video})")
+        lines.append(f"[▶ 下载今日 9:16 深度口播短视频 (MP4)]({safe_video})")
 
     if safe_poster or safe_video:
         lines.append("")
 
-    def _format_item(item) -> str:
+    def _format_item(item) -> list[str]:
         safe_link = _safe_http_url(getattr(item, "url", ""))
+        item_lines = []
         if safe_link:
-            return f"- **[{item.tag}] [{item.title}]({safe_link})**：{item.summary}（{item.source} · [原文]({safe_link})）"
-        return f"- **[{item.tag}] {item.title}**：{item.summary}（{item.source}）"
+            item_lines.append(f"- **[{item.tag}] [{item.title}]({safe_link})**：{item.summary}（{item.source}）")
+        else:
+            item_lines.append(f"- **[{item.tag}] {item.title}**：{item.summary}（{item.source}）")
+        for kp in (getattr(item, "key_points", None) or [])[:3]:
+            item_lines.append(f"  - {kp}")
+        impact_text = getattr(item, "impact", "") or ""
+        if impact_text:
+            item_lines.append(f"  - **影响**：{impact_text}")
+        return item_lines
 
-    lines.append("### 01 · SAP 焦点")
-    for item in briefing.sap_items:
-        lines.append(_format_item(item))
+    if briefing.sap_items:
+        lines.append("### 01 · SAP × AI 焦点")
+        for item in briefing.sap_items:
+            lines.extend(_format_item(item))
+        lines.append("")
+        lines.append("### 02 · 全球 AI 热点速递")
+    else:
+        lines.append("### 01 · 全球 AI 热点速递")
 
-    lines.append("")
-    lines.append("### 02 · 全球 AI 速递")
     for item in briefing.ai_items:
-        lines.append(_format_item(item))
+        lines.extend(_format_item(item))
 
-    lines.extend(
-        [
-            "",
-            f"### 每日观察\n> {briefing.daily_insight}",
-            "",
-            f"**短视频口播开场**：{briefing.video_hook}",
-        ]
-    )
+    lines.extend(["", f"### 每日深度观察\n> {briefing.daily_insight}"])
+
+    if briefing.xhs_title or briefing.xhs_content:
+        lines.extend(
+            [
+                "",
+                "### 📕 小红书成品文案（可直接复制 · 无外链）",
+                f"**标题**：{briefing.xhs_title or briefing.headline}",
+                "",
+                briefing.xhs_content,
+            ]
+        )
+
+    all_items = list(briefing.sap_items) + list(briefing.ai_items)
+    url_lines = [
+        f"{idx}. {item.title}：{_safe_http_url(item.url)}"
+        for idx, item in enumerate(all_items, start=1)
+        if _safe_http_url(getattr(item, "url", ""))
+    ]
+    if url_lines:
+        lines.extend(["", "### 🔗 今日新闻原文 URL 汇总", *url_lines])
+
     return "\n".join(lines)
 
 
@@ -171,8 +251,8 @@ def send_pushplus(
     poster_url: str | None = None,
     video_url: str | None = None,
 ) -> bool:
-    """Send daily briefing + poster preview + video link to Personal WeChat via PushPlus."""
-    title = f"SAP×AI日报 {briefing.date_str} | {briefing.headline}"
+    """Send daily briefing + poster + video link + XHS copy + raw URLs to WeChat via PushPlus."""
+    title = f"SAP×AI深度日报 {briefing.date_str} | {briefing.headline}"
     payload = {
         "token": token,
         "title": title[:100],

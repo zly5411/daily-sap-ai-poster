@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import edge_tts
 from google import genai
@@ -32,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 VIDEO_WIDTH = 1080
 VIDEO_HEIGHT = 1920
-VIDEO_FPS = 30
+VIDEO_FPS = 24
 
 DEFAULT_EDGE_VOICE = "zh-CN-YunyangNeural"
 FALLBACK_EDGE_VOICE = "zh-CN-XiaoxiaoNeural"
@@ -41,8 +42,8 @@ DEFAULT_EDGE_RATE = "+6%"
 DEFAULT_GEMINI_TTS_MODEL = "gemini-3.8-flash-lite-tts"
 DEFAULT_GEMINI_TTS_VOICE = "Kore"
 
-LEAD_SILENCE_SEC = 0.25
-TAIL_SILENCE_SEC = 0.40
+LEAD_SILENCE_SEC = 0.28
+TAIL_SILENCE_SEC = 0.45
 
 
 @dataclass
@@ -56,7 +57,17 @@ class VideoSlide:
     section_title: str = ""
     section_en: str = ""
     item_num: str = ""
+    source_domain: str = ""
     item: BriefingItem | None = None
+
+
+def _extract_domain(url: str) -> str:
+    if not url:
+        return ""
+    host = urlparse(url.strip()).netloc.lower()
+    if host.startswith("www."):
+        host = host[4:]
+    return host
 
 
 def _require_ffmpeg() -> tuple[str, str]:
@@ -104,18 +115,16 @@ def _build_slides(briefing: DailyBriefing) -> list[VideoSlide]:
     """Build ordered 9:16 storyboard slides from DailyBriefing."""
     slides: list[VideoSlide] = []
 
-    intro_narration = briefing.video_hook.strip() or briefing.headline.strip()
-    if not intro_narration.endswith(("。", "！", "？", "!", "?")):
-        intro_narration += "。"
-    intro_narration += f"这里是 {briefing.date_str.replace('.', '月', 1).replace('.', '日')} 的 SAP 与全球 AI 每日简报。"
-    # Keep natural Chinese spoken date (e.g. 2026年12月28日)
+    hook_clean = (briefing.video_hook or briefing.headline).strip()
     parts = briefing.date_str.split(".")
     if len(parts) == 3:
         spoken_date = f"{int(parts[1])}月{int(parts[2])}日"
         intro_narration = (
-            f"{briefing.video_hook.strip().rstrip('。！？!?')}。"
-            f"欢迎收看{spoken_date} SAP 与全球 AI 简报。"
+            f"欢迎收看{spoken_date} SAP 与全球 AI 深度简报。"
+            f"{hook_clean}"
         )
+    else:
+        intro_narration = hook_clean
 
     slides.append(
         VideoSlide(
@@ -126,38 +135,47 @@ def _build_slides(briefing: DailyBriefing) -> list[VideoSlide]:
     )
 
     for idx, item in enumerate(briefing.sap_items, start=1):
-        narration = item.spoken_script.strip() or f"{item.title}。{item.summary}"
+        fallback_parts = [item.title, item.summary]
+        if item.impact:
+            fallback_parts.append(item.impact)
+        narration = item.spoken_script.strip() or "。".join(p.strip("。") for p in fallback_parts if p)
         slides.append(
             VideoSlide(
                 kind="sap",
                 theme_class="story light sap-theme",
                 narration=narration,
                 section_code="01",
-                section_title="SAP 焦点",
-                section_en="SAP ECOSYSTEM",
+                section_title="SAP × AI 焦点",
+                section_en="SAP BUSINESS AI",
                 item_num=f"{idx:02d}",
+                source_domain=_extract_domain(item.url),
                 item=item,
             )
         )
 
+    ai_section_code = "02" if briefing.sap_items else "01"
     for idx, item in enumerate(briefing.ai_items, start=1):
-        narration = item.spoken_script.strip() or f"{item.title}。{item.summary}"
+        fallback_parts = [item.title, item.summary]
+        if item.impact:
+            fallback_parts.append(item.impact)
+        narration = item.spoken_script.strip() or "。".join(p.strip("。") for p in fallback_parts if p)
         slides.append(
             VideoSlide(
                 kind="ai",
                 theme_class="story light ai-theme",
                 narration=narration,
-                section_code="02",
-                section_title="全球 AI 速递",
+                section_code=ai_section_code,
+                section_title="全球 AI 热点",
                 section_en="GLOBAL AI DISPATCH",
                 item_num=f"{idx:02d}",
+                source_domain=_extract_domain(item.url),
                 item=item,
             )
         )
 
-    outro_narration = (
-        f"最后是今日观察。{briefing.daily_insight.strip().rstrip('。')}。"
-        "感谢收看，我们明天见。"
+    outro_narration = briefing.video_outro.strip() if briefing.video_outro else (
+        f"最后是今日深度观察。{briefing.daily_insight.strip().rstrip('。')}。"
+        "感谢收看今天的简报，欢迎点赞收藏，我们明天见。"
     )
     slides.append(
         VideoSlide(
@@ -546,7 +564,7 @@ def generate_video(
         )
         logger.info("已渲染 %d 张 1080×1920 竖屏分镜画面。", len(slide_pngs))
 
-        # 2. Synthesize per-scene audio and build synchronized segment clips
+        # 2. Synthesize per-scene audio and single-pass encode each segment with burned subtitles
         segment_paths: list[Path] = []
         subtitle_timeline: list[tuple[float, float, str]] = []
         elapsed = 0.0
@@ -562,9 +580,22 @@ def generate_video(
             )
             subtitle_timeline.append((elapsed + LEAD_SILENCE_SEC, speech_dur, slide.narration))
 
+            seg_ass = work_dir / f"seg_{idx:02d}.ass"
+            _write_ass_subtitles([(LEAD_SILENCE_SEC, speech_dur, slide.narration)], seg_ass, font_name)
+            seg_ass_filter = (
+                str(seg_ass.resolve())
+                .replace("\\", "/")
+                .replace(":", "\\:")
+                .replace("'", "\\'")
+            )
+
             fade_out_start = max(0.0, total_dur - 0.25)
             seg_mp4 = work_dir / f"seg_{idx:02d}.mp4"
-            vf = f"fade=t=in:st=0:d=0.22,fade=t=out:st={fade_out_start:.3f}:d=0.22"
+            vf = (
+                f"ass='{seg_ass_filter}',"
+                f"fade=t=in:st=0:d=0.22,"
+                f"fade=t=out:st={fade_out_start:.3f}:d=0.22"
+            )
 
             _run_cmd(
                 [
@@ -584,10 +615,12 @@ def generate_video(
                     f"{total_dur:.3f}",
                     "-c:v",
                     "libx264",
+                    "-tune",
+                    "stillimage",
                     "-preset",
-                    "veryfast",
+                    "superfast",
                     "-crf",
-                    "18",
+                    "22",
                     "-pix_fmt",
                     "yuv420p",
                     "-c:a",
@@ -602,15 +635,14 @@ def generate_video(
             segment_paths.append(seg_mp4)
             elapsed += total_dur
 
-        # 3. Write ASS subtitle file
+        # 3. Write full combined ASS subtitle file for archival / external players
         _write_ass_subtitles(subtitle_timeline, ass_path, font_name)
 
-        # 4. Concatenate all segments and burn timed Chinese subtitles into final MP4
+        # 4. Losslessly concatenate all segments into final faststart MP4
         concat_file = work_dir / "concat.txt"
         concat_lines = [f"file '{seg.resolve().as_posix()}'" for seg in segment_paths]
         concat_file.write_text("\n".join(concat_lines) + "\n", encoding="utf-8")
 
-        merged_raw = work_dir / "merged_nosub.mp4"
         _run_cmd(
             [
                 ffmpeg_bin,
@@ -623,41 +655,11 @@ def generate_video(
                 str(concat_file),
                 "-c",
                 "copy",
-                str(merged_raw),
-            ],
-            desc="拼接分镜片段",
-        )
-
-        # Escape ASS path for ffmpeg filter syntax
-        ass_filter_path = (
-            str(ass_path.resolve())
-            .replace("\\", "/")
-            .replace(":", "\\:")
-            .replace("'", "\\'")
-        )
-        _run_cmd(
-            [
-                ffmpeg_bin,
-                "-y",
-                "-i",
-                str(merged_raw),
-                "-vf",
-                f"ass='{ass_filter_path}'",
-                "-c:v",
-                "libx264",
-                "-preset",
-                "veryfast",
-                "-crf",
-                "21",
-                "-pix_fmt",
-                "yuv420p",
-                "-c:a",
-                "copy",
                 "-movflags",
                 "+faststart",
                 str(mp4_path),
             ],
-            desc="压制中文字幕并导出高清 MP4",
+            desc="无损拼接并导出高清 MP4",
         )
 
     final_dur = _probe_duration(ffprobe_bin, mp4_path)
