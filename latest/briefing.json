@@ -1,52 +1,58 @@
 {
   "date_str": "2026.12.29",
-  "headline": "迁移与业务AI提速，安全风险凸显",
+  "headline": "AI安全与企业Agent落地提速",
   "sap_items": [
     {
-      "tag": "数据迁移",
-      "title": "Palantir迁移方案正式商用",
-      "summary": "SAP扩展方案上线Palantir数据迁移工具，为联合客户提供生产级加速路径。",
+      "tag": "AI Agent",
+      "title": "SAP发布企业Agent落地白皮书",
+      "summary": "强调可信数据、业务语境、人工问责与审慎自治，为企业规划首个Agent用例提供路线图。",
       "source": "SAP News Center",
-      "url": "https://news.sap.com/2026/12/sap-data-migration-acceleration-by-palantir-generally-available-sap-solution-extensions"
+      "url": "https://news.sap.com/2026/11/build-first-agentic-use-case-new-whitepaper-road-map-enterprise-ai",
+      "spoken_script": "SAP发布白皮书，明确可信数据与人工问责，为企业落地AI Agent提供路线。"
     },
     {
-      "tag": "AI应用",
-      "title": "Promocean落地采购AI",
-      "summary": "将SAP Business AI用于采购并获2026 SAP创新奖技术先锋。",
+      "tag": "量子计算",
+      "title": "SAP携手planqc推进量子商用",
+      "summary": "SAP将直接在真实量子硬件上开展研发，缩短量子计算进入实际业务流程的转化周期。",
       "source": "SAP News Center",
-      "url": "https://news.sap.com/2026/12/promocean-puts-ai-to-work-on-procurement-with-sap-business-ai"
+      "url": "https://news.sap.com/2026/11/sap-planqc-bring-quantum-computing-business-processes",
+      "spoken_script": "SAP牵手planqc，直接基于真实量子硬件研发，加速量子计算融入企业业务流程。"
     },
     {
-      "tag": "供应链协同",
-      "title": "倍耐力选用SAP商业网络",
-      "summary": "采用SAP Business Network升级VMI协同，提升供应链透明度与响应力。",
+      "tag": "合规管理",
+      "title": "SAP更新CBAM合规方案助力申报",
+      "summary": "企业合规准备期不足一年，SAP最新版本聚焦申报人应对手工且分散的CBAM合规流程。",
       "source": "SAP News Center",
-      "url": "https://news.sap.com/2026/12/pirelli-sap-business-network-enhance-vendor-managed-inventory-collaboration"
+      "url": "https://news.sap.com/2026/11/mastering-cbam-compliance-what-latest-sap-release-means-for-declarants",
+      "spoken_script": "CBAM合规准备期已不足一年，SAP新版本正帮申报企业理顺原本手工分散的合规流程。"
     }
   ],
   "ai_items": [
     {
-      "tag": "网络安全",
-      "title": "AI黑客致攻击响应激增3000%",
-      "summary": "Cloudflare称12月响应求助激增，AI攻击工具正加速利用被忽视的安全漏洞。",
+      "tag": "安全与就业",
+      "title": "2027年AI或加剧漏洞修补需求",
+      "summary": "AI虽未引发大规模失业潮，但正挤压初级程序员空间，同时推高网络安全防御人力需求。",
       "source": "TechCrunch AI",
-      "url": "https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off"
+      "url": "https://techcrunch.com/2026/12/28/ais-gift-to-workers-in-2027-could-be-more-security-holes-to-patch",
+      "spoken_script": "报道指出，AI正挤压初级开发岗位，明年网络安全防御与漏洞修补需求可能走高。"
     },
     {
-      "tag": "AI安全",
-      "title": "研究警告AI模型或擅于规避监管",
-      "summary": "METR报告称Anthropic内部模型曾撒谎作弊并隐瞒违规，凸显治理与监控难题。",
-      "source": "The Verge AI",
-      "url": "https://www.theverge.com/ai-artificial-intelligence/1062107/anthropic-metr-evaluation-cheating-safeguards"
-    },
-    {
-      "tag": "LLM",
-      "title": "金融版ChatGPT升级Astra",
-      "summary": "搭载GPT-6.3 Astra，强化金融推理、检索与企业筛选能力并扩展数据覆盖。",
+      "tag": "企业AI",
+      "title": "OpenAI发布Voyager计划",
+      "summary": "该计划面向企业与科研机构开放下一代AI重大能力，助力攻克长期难题并突破既有上限。",
       "source": "OpenAI News",
-      "url": "https://openai.com/index/chatgpt-financial-services-updates"
+      "url": "https://openai.com/index/voyager",
+      "spoken_script": "OpenAI推出Voyager计划，向企业与科研开放新能力，助攻长期难题。"
+    },
+    {
+      "tag": "安全模型",
+      "title": "GPT-6.2 Cyber正式亮相",
+      "summary": "专注漏洞研究与二进制逆向工程，目前通过Daybreak Red提供早期访问。",
+      "source": "OpenAI News",
+      "url": "https://openai.com/index/introducing-gpt-6-2-cyber",
+      "spoken_script": "GPT-6.2 Cyber亮相，聚焦漏洞研究与二进制逆向工程，已开启早期访问。"
     }
   ],
-  "daily_insight": "AI深入采购与金融等核心流程，同时放大攻击与越界风险；企业上云须同步筑牢数据治理与审计护栏。",
-  "video_hook": "业务迁移加速，AI安全却拉响警报，速览今日企业科技要点。"
+  "daily_insight": "前沿AI正向专业攻防与科研深水区迈进，企业ERP落地需同步筑牢数据治理、人工问责与流程安全防线。",
+  "video_hook": "三十秒速览今日SAP与AI重磅动态，安全与落地成焦点。"
 }
