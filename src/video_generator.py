@@ -63,6 +63,7 @@ class VideoSlide:
     kind: str  # "intro" | "sap" | "ai" | "outro"
     theme_class: str
     narration: str
+    label: str = ""
     section_code: str = ""
     section_title: str = ""
     section_en: str = ""
@@ -157,7 +158,7 @@ def _probe_duration(ffprobe_bin: str, media_path: Path) -> float:
 
 
 def _build_slides(briefing: DailyBriefing) -> list[VideoSlide]:
-    """Build ordered 9:16 storyboard slides from DailyBriefing (no announcer cliché intro)."""
+    """Build ordered 9:16 storyboard slides: Hook -> 2 Deep Dives -> mid_rehook + 4 Quick -> Outro."""
     slides: list[VideoSlide] = []
 
     # Go straight into the hook with zero "欢迎收看/X月X日日报" announcer preamble
@@ -167,43 +168,62 @@ def _build_slides(briefing: DailyBriefing) -> list[VideoSlide]:
             kind="intro",
             theme_class="intro dark",
             narration=intro_narration,
+            label="Hook开场",
         )
     )
 
-    for idx, item in enumerate(briefing.sap_items, start=1):
-        fallback_parts = [item.title, item.summary]
-        if item.impact:
-            fallback_parts.append(item.impact)
-        narration = item.spoken_script.strip() or "。".join(p.strip("。") for p in fallback_parts if p)
-        slides.append(
-            VideoSlide(
-                kind="sap",
-                theme_class="story light sap-theme",
-                narration=narration,
-                section_code="01",
-                section_title="SAP × AI 焦点",
-                section_en="SAP BUSINESS AI",
-                item_num=f"{idx:02d}",
-                source_domain=_extract_domain(item.url),
-                item=item,
-            )
-        )
+    tagged_items: list[tuple[str, BriefingItem]] = [
+        ("sap", item) for item in briefing.sap_items
+    ] + [
+        ("ai", item) for item in briefing.ai_items
+    ]
+    # Order Top 2 deep dives first, followed by the remaining quick items
+    ordered_items = [pair for pair in tagged_items if pair[1].is_deep_dive] + [
+        pair for pair in tagged_items if not pair[1].is_deep_dive
+    ]
 
+    mid_rehook = (briefing.mid_rehook or "").strip()
     ai_section_code = "02" if briefing.sap_items else "01"
-    for idx, item in enumerate(briefing.ai_items, start=1):
+    sap_counter = 0
+    ai_counter = 0
+
+    for global_idx, (cat, item) in enumerate(ordered_items, start=1):
         fallback_parts = [item.title, item.summary]
         if item.impact:
             fallback_parts.append(item.impact)
         narration = item.spoken_script.strip() or "。".join(p.strip("。") for p in fallback_parts if p)
+
+        # Insert mid_rehook right between the 2nd deep dive and the 3rd story
+        if global_idx == 3 and mid_rehook:
+            bridge = mid_rehook if mid_rehook.endswith(("。", "！", "？", "!", "?")) else f"{mid_rehook}。"
+            narration = f"{bridge}{narration}"
+
+        if cat == "sap":
+            sap_counter += 1
+            sec_code = "01"
+            sec_title = "SAP × AI 深度拆解" if item.is_deep_dive else "SAP × AI 快讯"
+            sec_en = "SAP BUSINESS AI"
+            item_num = f"{sap_counter:02d}"
+            theme = "story light sap-theme"
+        else:
+            ai_counter += 1
+            sec_code = ai_section_code
+            sec_title = "全球 AI 深度拆解" if item.is_deep_dive else "全球 AI 快讯"
+            sec_en = "GLOBAL AI DISPATCH"
+            item_num = f"{ai_counter:02d}"
+            theme = "story light ai-theme"
+
+        role_tag = f"深挖#{global_idx}" if item.is_deep_dive else f"快讯#{global_idx}"
         slides.append(
             VideoSlide(
-                kind="ai",
-                theme_class="story light ai-theme",
+                kind=cat,
+                theme_class=theme,
                 narration=narration,
-                section_code=ai_section_code,
-                section_title="全球 AI 热点",
-                section_en="GLOBAL AI DISPATCH",
-                item_num=f"{idx:02d}",
+                label=f"{role_tag}({item.tag})",
+                section_code=sec_code,
+                section_title=sec_title,
+                section_en=sec_en,
+                item_num=item_num,
                 source_domain=_extract_domain(item.url),
                 item=item,
             )
@@ -218,6 +238,7 @@ def _build_slides(briefing: DailyBriefing) -> list[VideoSlide]:
             kind="outro",
             theme_class="outro dark",
             narration=outro_narration,
+            label="Outro收尾",
         )
     )
 
@@ -776,6 +797,7 @@ def generate_video(
         # 2. Synthesize per-scene audio (with TTS pronunciation map) and single-pass encode with burned subtitles
         segment_paths: list[Path] = []
         subtitle_timeline: list[tuple[float, float, str]] = []
+        segment_stats: list[tuple[str, int, float]] = []
         elapsed = 0.0
 
         for idx, (slide, png_path) in enumerate(zip(slides, slide_pngs)):
@@ -788,6 +810,9 @@ def generate_video(
                 provider,
                 pronunciation_map=pron_map,
             )
+            char_count = len(re.sub(r"\s+", "", slide.narration))
+            segment_stats.append((slide.label or f"分镜#{idx}", char_count, total_dur))
+
             # Subtitles always use the original unmapped slide.narration
             subtitle_timeline.append((elapsed + LEAD_SILENCE_SEC, speech_dur, slide.narration))
 
@@ -875,10 +900,24 @@ def generate_video(
 
     final_dur = _probe_duration(ffprobe_bin, mp4_path)
     size_mb = mp4_path.stat().st_size / (1024 * 1024)
+    total_chars = sum(c for _, c, _ in segment_stats)
+    mid_chars = len(re.sub(r"\s+", "", briefing.mid_rehook or ""))
+    mins, secs = divmod(int(round(final_dur)), 60)
+    in_target = "达标(170~200s)" if 170.0 <= final_dur <= 200.0 else "偏离170~200s区间"
+
+    logger.info("=== 短视频分段口播字数与时长统计 ===")
+    for label, chars, dur in segment_stats:
+        logger.info("  - %-18s : %3d 字 | %.1fs", label, chars, dur)
+    if mid_chars:
+        logger.info("  - （含中段过门 mid_rehook : %d 字，已衔接在第3条开场）", mid_chars)
     logger.info(
-        "9:16 口播短视频已生成: %s（时长 %.1fs，大小 %.2f MB）",
-        mp4_path,
+        "  => 总口播字数: %d 字 | 实测 MP4 时长: %.1fs (%d分%02d秒) [%s] | 体积: %.2f MB",
+        total_chars,
         final_dur,
+        mins,
+        secs,
+        in_target,
         size_mb,
     )
+    logger.info("9:16 口播短视频已生成: %s", mp4_path)
     return mp4_path, ass_path

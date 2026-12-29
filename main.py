@@ -1,11 +1,12 @@
 """CLI entry point for daily-sap-ai-poster.
 
 Usage:
-    python main.py --mock                 # Render mock poster (no API cost)
-    python main.py --mock --with-video    # Render mock poster + 9:16 vertical short video (edge-tts)
-    python main.py --no-dedup             # Fetch live RSS without historical URL deduplication
-    python main.py --with-video           # Full pipeline: fetch -> Gemini -> poster -> video -> notify
-    python main.py --notify-only          # Send WeChat/WeCom notifications for already generated output
+    python main.py --test-tts                            # Quick ~6s TTS pronunciation check
+    python main.py --mock --with-video                   # Full mock render: poster + 3-min video + WeChat HTML + XHS 8 slides
+    python main.py --no-dedup                            # Fetch live RSS without historical URL deduplication
+    python main.py --with-video --with-wechat --with-xhs-slides  # Full multi-platform pipeline
+    python main.py --render-wechat-only --poster-url ... # Re-render WeChat HTML with finalized CDN URL
+    python main.py --notify-only                         # Send WeChat/WeCom notifications for already generated output
 """
 
 from __future__ import annotations
@@ -22,7 +23,12 @@ from dotenv import load_dotenv
 from src.fetcher import NewsFetcher
 from src.models import DailyBriefing
 from src.notifier import dispatch_notifications
-from src.renderer import render_poster
+from src.renderer import (
+    package_xhs_slides_zip,
+    render_poster,
+    render_wechat_article,
+    render_xhs_slides,
+)
 from src.summarizer import get_mock_briefing, save_briefing, summarize_news
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -47,12 +53,12 @@ def setup_logging(verbose: bool = False) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Daily SAP & Global AI Chinese News Poster & Short-Video Generator",
+        description="Daily SAP & Global AI Multi-Platform Briefing Generator (Poster / Video / WeChat / XHS)",
     )
     parser.add_argument(
         "--mock",
         action="store_true",
-        help="不调用 Gemini API 和 RSS，直接使用内置高质量中文样例渲染测试海报（和可选短视频）。",
+        help="不调用 Gemini API 和 RSS，直接使用内置高质量中文样例渲染测试产物。",
     )
     parser.add_argument(
         "--no-dedup",
@@ -82,6 +88,21 @@ def parse_args() -> argparse.Namespace:
         help="短视频合成如遇网络/TTS 异常则仅记录警告并继续主流程，不阻断每日海报与微信推送。",
     )
     parser.add_argument(
+        "--with-wechat",
+        action="store_true",
+        help="同步渲染微信公众号纯内联样式排版页（output/YYYY-MM-DD/wechat.html）。",
+    )
+    parser.add_argument(
+        "--with-xhs-slides",
+        action="store_true",
+        help="同步渲染小红书 3:4 八图轮播卡片并打包 ZIP（output/YYYY-MM-DD/xhs_slides/）。",
+    )
+    parser.add_argument(
+        "--render-wechat-only",
+        action="store_true",
+        help="仅基于当日已生成的 briefing.json 与指定 --poster-url 重新渲染 wechat.html（配合 --sync-latest 同步至 latest/wechat.html）。",
+    )
+    parser.add_argument(
         "--tts-provider",
         type=str,
         choices=["edge", "gemini", "silent"],
@@ -91,7 +112,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--test-tts",
         action="store_true",
-        help="快速试听 TTS 发音替换效果（1 句涵盖 SAP/ABAP/BTP/ERP/Joule/Claude/Etched/Kimi-K3 生成约 5 秒 MP3）。",
+        help="快速试听 TTS 发音替换效果（1 句涵盖 SAP/ABAP/BTP/ERP/Joule/Claude/Etched/Kimi-K3 生成短音频）。",
     )
     parser.add_argument(
         "--test-tts-text",
@@ -102,7 +123,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--sync-latest",
         action="store_true",
-        help="同步将当日生成的 briefing.json 与 poster.png 复制到 latest/ 目录（供 GitHub Actions / CDN 展示）。",
+        help="同步将当日生成的 briefing.json、poster.png（及 wechat.html）复制到 latest/ 目录。",
     )
     parser.add_argument(
         "--skip-notify",
@@ -127,6 +148,18 @@ def parse_args() -> argparse.Namespace:
         help="指定短视频公网下载链接（优先于 VIDEO_PUBLIC_URL 环境变量）。",
     )
     parser.add_argument(
+        "--wechat-url",
+        type=str,
+        default=None,
+        help="指定公众号一键复制排版页公网链接（优先于 WECHAT_ARTICLE_URL 环境变量）。",
+    )
+    parser.add_argument(
+        "--xhs-zip-url",
+        type=str,
+        default=None,
+        help="指定小红书 8 图轮播 ZIP 公网下载链接（优先于 XHS_ZIP_URL 环境变量）。",
+    )
+    parser.add_argument(
         "--verbose",
         action="store_true",
         help="输出更详细的调试日志。",
@@ -140,14 +173,22 @@ def resolve_target_date(date_arg: str | None) -> datetime:
     try:
         return datetime.strptime(date_arg, "%Y-%m-%d")
     except ValueError as exc:
-        raise SystemExit(f"日期格式无效: '{date_arg}'，请使用 YYYY-MM-DD（例如 2026-12-28）。") from exc
+        raise SystemExit(f"日期格式无效: '{date_arg}'，请使用 YYYY-MM-DD（例如 2026-12-29）。") from exc
 
 
-def sync_to_latest(briefing_path: Path, png_path: Path) -> None:
-    """Copy latest daily poster artifacts into latest/ for stable CDN/GitHub preview links."""
+def sync_to_latest(
+    briefing_path: Path | None = None,
+    png_path: Path | None = None,
+    wechat_path: Path | None = None,
+) -> None:
+    """Copy latest daily artifacts into latest/ for stable CDN and GitHub Pages links."""
     LATEST_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(briefing_path, LATEST_DIR / "briefing.json")
-    shutil.copy2(png_path, LATEST_DIR / "poster.png")
+    if briefing_path and briefing_path.exists():
+        shutil.copy2(briefing_path, LATEST_DIR / "briefing.json")
+    if png_path and png_path.exists():
+        shutil.copy2(png_path, LATEST_DIR / "poster.png")
+    if wechat_path and wechat_path.exists():
+        shutil.copy2(wechat_path, LATEST_DIR / "wechat.html")
 
 
 def main() -> int:
@@ -178,6 +219,24 @@ def main() -> int:
     date_folder = target_date.strftime("%Y-%m-%d")
     output_dir = OUTPUT_ROOT / date_folder
 
+    if args.render_wechat_only:
+        briefing_path = output_dir / "briefing.json"
+        if not briefing_path.exists():
+            logger.error("未找到简报文件: %s，无法执行 --render-wechat-only。", briefing_path)
+            return 1
+        briefing = DailyBriefing.model_validate_json(briefing_path.read_text(encoding="utf-8"))
+        wechat_path = render_wechat_article(
+            briefing,
+            templates_dir=TEMPLATES_DIR,
+            output_dir=output_dir,
+            target_date=target_date,
+            poster_public_url=args.poster_url,
+        )
+        if args.sync_latest:
+            sync_to_latest(wechat_path=wechat_path)
+            logger.info("已同步最新公众号排版页至: %s", LATEST_DIR / "wechat.html")
+        return 0
+
     if args.notify_only:
         briefing_path = output_dir / "briefing.json"
         png_path = output_dir / "poster.png"
@@ -190,6 +249,8 @@ def main() -> int:
             png_path,
             poster_url=args.poster_url,
             video_url=args.video_url,
+            wechat_url=args.wechat_url,
+            xhs_zip_url=args.xhs_zip_url,
         )
         logger.info("通知阶段完成，成功推送渠道数: %d", sent)
         return 0
@@ -230,6 +291,31 @@ def main() -> int:
         target_date=target_date,
     )
 
+    # Render WeChat article & XHS 8-slide carousel when requested (also enabled by default in --mock --with-video? No, enable explicitly or on --with-wechat / --with-xhs-slides)
+    wechat_path: Path | None = None
+    if args.with_wechat or args.mock:
+        wechat_path = render_wechat_article(
+            briefing,
+            templates_dir=TEMPLATES_DIR,
+            output_dir=output_dir,
+            target_date=target_date,
+            poster_public_url=args.poster_url,
+        )
+
+    xhs_slides_dir: Path | None = None
+    xhs_zip_path: Path | None = None
+    if args.with_xhs_slides or args.mock:
+        xhs_slides_dir, _ = render_xhs_slides(
+            briefing,
+            templates_dir=TEMPLATES_DIR,
+            output_dir=output_dir,
+            target_date=target_date,
+        )
+        xhs_zip_path = package_xhs_slides_zip(
+            xhs_slides_dir,
+            output_dir / f"xhs-slides-{date_folder}.zip",
+        )
+
     video_path: Path | None = None
     if args.with_video:
         from src.video_generator import generate_video
@@ -250,8 +336,8 @@ def main() -> int:
                 raise
 
     if args.sync_latest:
-        sync_to_latest(briefing_path, png_path)
-        logger.info("已同步最新海报产物至: %s", LATEST_DIR)
+        sync_to_latest(briefing_path, png_path, wechat_path)
+        logger.info("已同步最新产物至: %s", LATEST_DIR)
 
     if not args.skip_notify and not args.mock:
         dispatch_notifications(
@@ -259,16 +345,24 @@ def main() -> int:
             png_path,
             poster_url=args.poster_url,
             video_url=args.video_url,
+            wechat_url=args.wechat_url,
+            xhs_zip_url=args.xhs_zip_url,
         )
 
     logger.info("全部完成！")
     print("\n=== 生成产物 ===")
-    print(f"JSON 简报: {briefing_path}")
-    print(f"HTML 模板: {html_path}")
-    print(f"高清海报 : {png_path}")
+    print(f"JSON 简报  : {briefing_path}")
+    print(f"海报 HTML  : {html_path}")
+    print(f"高清海报   : {png_path}")
+    if wechat_path:
+        print(f"公众号排版 : {wechat_path}")
+    if xhs_slides_dir:
+        print(f"小红书8图  : {xhs_slides_dir}")
+    if xhs_zip_path:
+        print(f"小红书ZIP  : {xhs_zip_path}")
     if video_path:
-        print(f"口播视频 : {video_path}")
-    print(f"口播开场 : {briefing.video_hook}")
+        print(f"口播视频   : {video_path}")
+    print(f"口播开场   : {briefing.video_hook}")
     return 0
 
 

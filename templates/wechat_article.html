@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ briefing.wechat_title or briefing.headline }} - 公众号排版预览</title>
+  <style>
+    /* 以下样式仅作用于浏览器预览壳与悬浮工具栏，不会被复制到公众号；公众号正文全部使用内联 style */
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #ECE9E1;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      color: #141C27;
+    }
+
+    #preview-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 999;
+      background: #0B1626;
+      color: #F7F5F0;
+      border-bottom: 3px solid #C89B3C;
+      padding: 14px 20px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .toolbar-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .toolbar-brand {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #E8CA82;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    .btn-primary {
+      background: #C89B3C;
+      color: #0B1626;
+    }
+
+    .btn-secondary {
+      background: #1B3557;
+      color: #F7F5F0;
+      border: 1px solid rgba(232, 202, 130, 0.35);
+    }
+
+    .meta-preview {
+      font-size: 12px;
+      color: rgba(247, 245, 240, 0.8);
+      line-height: 1.5;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 8px 12px;
+      border-radius: 4px;
+    }
+
+    #copy-toast {
+      display: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: #A7F3D0;
+    }
+
+    .preview-shell {
+      max-width: 720px;
+      margin: 24px auto 60px auto;
+      background: #FFFFFF;
+      border-radius: 10px;
+      box-shadow: 0 12px 36px rgba(15, 32, 56, 0.1);
+      padding: 28px 24px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 仅浏览器预览可见的悬浮工具栏（点击复制时不会选中此区块） -->
+  <div id="preview-toolbar" data-no-copy="true">
+    <div class="toolbar-inner">
+      <div class="toolbar-row">
+        <div class="toolbar-brand">SAP × AI 公众号排版预览 · {{ briefing.date_str }} · {{ issue_no }}</div>
+        <div class="toolbar-actions">
+          <button class="btn btn-secondary" type="button" onclick="copyPlainText('meta-title-text', '标题')">复制标题</button>
+          <button class="btn btn-secondary" type="button" onclick="copyPlainText('meta-summary-text', '摘要')">复制摘要</button>
+          <button class="btn btn-primary" type="button" onclick="copyWeChatArticle()">📋 一键复制正文到公众号</button>
+        </div>
+      </div>
+      <div class="meta-preview">
+        <div><strong>标题：</strong><span id="meta-title-text">{{ briefing.wechat_title or briefing.headline }}</span></div>
+        <div><strong>摘要：</strong><span id="meta-summary-text">{{ briefing.wechat_summary or briefing.daily_insight }}</span></div>
+      </div>
+      <div id="copy-toast"></div>
+    </div>
+  </div>
+
+  <!-- 预览壳 -->
+  <div class="preview-shell">
+    <!-- ==================== 公众号正文容器（100% 内联 CSS） ==================== -->
+    <section id="wechat-article-body" style="max-width:677px;margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#141C27;line-height:1.75;font-size:15px;letter-spacing:0.3px;">
+
+      <!-- 杂志报头 -->
+      <section style="background-color:#0F2038;color:#F7F5F0;padding:22px 20px 20px 20px;border-bottom:4px solid #C89B3C;border-radius:6px 6px 0 0;margin-bottom:18px;">
+        <p style="margin:0 0 8px 0;font-size:12px;letter-spacing:2px;color:#E8CA82;font-weight:bold;">
+          SAP × AI BRIEFING · {{ briefing.date_str }} · {{ weekday_cn }} · {{ issue_no }}
+        </p>
+        <h1 style="margin:0 0 12px 0;font-size:21px;line-height:1.4;font-weight:bold;color:#FFFFFF;">
+          {{ briefing.wechat_title or briefing.headline }}
+        </h1>
+        <p style="margin:0;font-size:14px;line-height:1.7;color:#DCE4EE;border-left:3px solid #0A6ED1;padding-left:12px;">
+          {{ briefing.wechat_summary or briefing.daily_insight }}
+        </p>
+      </section>
+
+      <!-- 今日核心主线 -->
+      <section style="background-color:#F5F2EB;border:1px solid #E2DDD2;border-left:4px solid #0F2038;padding:14px 16px;border-radius:4px;margin-bottom:20px;">
+        <p style="margin:0 0 6px 0;font-size:12px;font-weight:bold;letter-spacing:1.5px;color:#0A6ED1;">
+          TODAY'S CORE THREAD · 今日核心主线
+        </p>
+        <p style="margin:0 0 6px 0;font-size:16px;font-weight:bold;color:#0F2038;line-height:1.45;">
+          {{ briefing.headline }}
+        </p>
+        <p style="margin:0;font-size:14px;color:#3E4B5C;line-height:1.7;">
+          {{ briefing.daily_insight }}
+        </p>
+      </section>
+
+      <!-- 3:4 一图速览海报（强制使用 jsDelivr 公网 HTTPS 链接） -->
+      <section style="margin:0 0 24px 0;text-align:center;">
+        <img src="{{ poster_public_url }}" alt="SAP × 全球 AI 每日简报海报 {{ briefing.date_str }}" style="width:100%;max-width:100%;height:auto;display:block;border-radius:6px;border:1px solid #E2DDD2;margin:0 auto;" />
+        <p style="margin:8px 0 0 0;font-size:12px;color:#768291;">
+          ▲ 今日 SAP × 全球 AI 一图速览（长按可保存转发给团队）
+        </p>
+      </section>
+
+      <!-- Part 01: 2 条重点深度拆解 -->
+      {% if deep_items %}
+      <section style="margin-bottom:24px;">
+        <section style="border-bottom:2px solid #0F2038;padding-bottom:8px;margin-bottom:16px;">
+          <span style="display:inline-block;background-color:#0A6ED1;color:#FFFFFF;font-size:12px;font-weight:bold;padding:3px 9px;border-radius:3px;letter-spacing:1px;margin-right:8px;">01</span>
+          <span style="font-size:17px;font-weight:bold;color:#0F2038;">今日重点深度拆解</span>
+          <span style="font-size:12px;color:#768291;margin-left:8px;">DEEP DIVE · {{ deep_items | length }} 篇</span>
+        </section>
+
+        {% for cat, item in deep_items %}
+        <section style="background-color:#FFFFFF;border:1px solid #E2DDD2;border-top:4px solid {{ '#0A6ED1' if cat == 'sap' else '#0F2038' }};border-radius:4px;padding:18px 16px;margin-bottom:18px;">
+          <p style="margin:0 0 8px 0;font-size:12px;line-height:1.4;">
+            <span style="display:inline-block;background-color:#0F2038;color:#E8CA82;font-weight:bold;padding:2px 8px;border-radius:3px;margin-right:6px;">深度拆解 {{ "%02d" | format(loop.index) }}</span>
+            <span style="display:inline-block;background-color:{{ '#EBF3FC' if cat == 'sap' else '#EDF2F8' }};color:{{ '#0A6ED1' if cat == 'sap' else '#0F2038' }};font-weight:bold;padding:2px 8px;border-radius:3px;margin-right:6px;">{{ item.tag }}</span>
+            {% if item.metric_highlight %}
+            <span style="display:inline-block;background-color:#FBF6EA;color:#9A6E14;border:1px solid #E6CF95;font-weight:bold;padding:1px 8px;border-radius:3px;">{{ item.metric_highlight }}</span>
+            {% endif %}
+          </p>
+
+          <h2 style="margin:0 0 10px 0;font-size:18px;line-height:1.4;font-weight:bold;color:#141C27;">
+            {{ item.title }}
+          </h2>
+
+          <p style="margin:0 0 12px 0;font-size:15px;line-height:1.8;color:#2C3642;">
+            {{ item.spoken_script or item.summary }}
+          </p>
+
+          {% if item.key_points %}
+          <section style="background-color:#F8F6F1;border:1px solid #E8E3D8;border-radius:4px;padding:12px 14px;margin-bottom:12px;">
+            <p style="margin:0 0 6px 0;font-size:12px;font-weight:bold;letter-spacing:1px;color:{{ '#0A6ED1' if cat == 'sap' else '#0F2038' }};">
+              核心机制与关键细节
+            </p>
+            {% for kp in item.key_points %}
+            <p style="margin:5px 0;font-size:14px;line-height:1.65;color:#1F2937;">
+              <span style="color:{{ '#0A6ED1' if cat == 'sap' else '#0F2038' }};font-weight:bold;margin-right:6px;">▪</span>{{ kp }}
+            </p>
+            {% endfor %}
+          </section>
+          {% endif %}
+
+          {% if item.impact %}
+          <p style="margin:0 0 10px 0;font-size:14px;line-height:1.7;color:#435061;background-color:#F3F5F8;padding:10px 12px;border-radius:4px;">
+            <strong style="color:#0F2038;">边界与业务影响：</strong>{{ item.impact }}
+          </p>
+          {% endif %}
+
+          {% if item.actionable_takeaway %}
+          <section style="background-color:#0F2038;color:#FFFFFF;border-left:4px solid #C89B3C;padding:11px 14px;border-radius:4px;margin-bottom:8px;">
+            <p style="margin:0 0 4px 0;font-size:12px;font-weight:bold;letter-spacing:1px;color:#E8CA82;">
+              一线实操建议
+            </p>
+            <p style="margin:0;font-size:14px;line-height:1.65;color:#FFFFFF;">
+              {{ item.actionable_takeaway }}
+            </p>
+          </section>
+          {% endif %}
+
+          <p style="margin:6px 0 0 0;font-size:12px;color:#768291;">
+            信息来源：{{ item.source }}
+          </p>
+        </section>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      <!-- Part 02: 4 条硬核快讯速览 -->
+      {% if quick_items %}
+      <section style="margin-bottom:24px;">
+        <section style="border-bottom:2px solid #0F2038;padding-bottom:8px;margin-bottom:16px;">
+          <span style="display:inline-block;background-color:#0F2038;color:#FFFFFF;font-size:12px;font-weight:bold;padding:3px 9px;border-radius:3px;letter-spacing:1px;margin-right:8px;">02</span>
+          <span style="font-size:17px;font-weight:bold;color:#0F2038;">高能快讯速览</span>
+          <span style="font-size:12px;color:#768291;margin-left:8px;">QUICK DISPATCH · {{ quick_items | length }} 条</span>
+        </section>
+
+        {% for cat, item in quick_items %}
+        <section style="background-color:#FAF9F6;border:1px solid #E2DDD2;border-left:4px solid {{ '#0A6ED1' if cat == 'sap' else '#0F2038' }};border-radius:4px;padding:14px 15px;margin-bottom:14px;">
+          <p style="margin:0 0 6px 0;font-size:12px;">
+            <span style="display:inline-block;background-color:{{ '#EBF3FC' if cat == 'sap' else '#EDF2F8' }};color:{{ '#0A6ED1' if cat == 'sap' else '#0F2038' }};font-weight:bold;padding:2px 7px;border-radius:3px;margin-right:6px;">{{ item.tag }}</span>
+            {% if item.metric_highlight %}
+            <span style="display:inline-block;background-color:#FBF6EA;color:#9A6E14;border:1px solid #E6CF95;font-weight:bold;padding:1px 7px;border-radius:3px;margin-right:6px;">{{ item.metric_highlight }}</span>
+            {% endif %}
+            <span style="color:#768291;">{{ item.source }}</span>
+          </p>
+
+          <h3 style="margin:0 0 8px 0;font-size:16px;line-height:1.4;font-weight:bold;color:#141C27;">
+            {{ "%02d" | format(loop.index) }}. {{ item.title }}
+          </h3>
+
+          <p style="margin:0 0 8px 0;font-size:14px;line-height:1.75;color:#2C3642;">
+            {{ item.spoken_script or item.summary }}
+          </p>
+
+          {% if item.actionable_takeaway %}
+          <p style="margin:0;font-size:13.5px;line-height:1.65;color:#0F2038;background-color:#EFECE3;padding:8px 10px;border-radius:3px;">
+            <strong style="color:#0A6ED1;">实操建议：</strong>{{ item.actionable_takeaway }}
+          </p>
+          {% elif item.impact %}
+          <p style="margin:0;font-size:13.5px;line-height:1.65;color:#0F2038;background-color:#EFECE3;padding:8px 10px;border-radius:3px;">
+            <strong style="color:#0A6ED1;">核心影响：</strong>{{ item.impact }}
+          </p>
+          {% endif %}
+        </section>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      <!-- 醒目虚线待编辑占位块：人工补充一线体感 -->
+      <section style="background-color:#FBF6EA;border:2px dashed #C89B3C;border-radius:6px;padding:16px 18px;margin:22px 0;">
+        <p style="margin:0 0 8px 0;font-size:15px;font-weight:bold;color:#9A6E14;">
+          ✍️ 今日一线体感（发布前手动补充 2 句）
+        </p>
+        <p style="margin:0;font-size:14px;line-height:1.75;color:#5C4818;">
+          【在此处手写 2~3 句你近期在 SAP 项目、BTP 开发或客户沟通中的真实体感 / 踩坑案例，可大幅提升文章原创质感与读者评论率；发布前请删掉本括号提示。】
+        </p>
+      </section>
+
+      <!-- 文末参考原文清单 -->
+      {% if all_items %}
+      <section style="background-color:#F5F6F8;border:1px solid #E2E5EA;border-radius:4px;padding:14px 16px;margin-top:20px;">
+        <p style="margin:0 0 10px 0;font-size:13px;font-weight:bold;color:#0F2038;letter-spacing:0.5px;">
+          参考原文清单（可复制至浏览器查证）
+        </p>
+        {% for _, item in all_items %}
+        <p style="margin:6px 0;font-size:12px;line-height:1.55;color:#556070;word-break:break-all;">
+          <strong>[{{ loop.index }}] {{ item.title }}</strong>（{{ item.source }}）{% if item.url %}<br />{{ item.url }}{% endif %}
+        </p>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      <p style="margin:18px 0 0 0;font-size:12px;color:#8A94A3;text-align:center;">
+        SAP × AI BRIEFING · {{ briefing.date_str }} · {{ issue_no }} · 欢迎在评论区聊聊你的一线落地经验
+      </p>
+    </section>
+  </div>
+
+  <script>
+    function showToast(msg) {
+      const el = document.getElementById("copy-toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.style.display = "none";
+      }, 3600);
+    }
+
+    async function copyPlainText(spanId, label) {
+      const text = document.getElementById(spanId).innerText.trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("✅ 已复制公众号" + label + "，直接粘贴即可！");
+      } catch (err) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("✅ 已复制公众号" + label + "！");
+      }
+    }
+
+    async function copyWeChatArticle() {
+      const articleEl = document.getElementById("wechat-article-body");
+      const htmlContent = articleEl.outerHTML;
+      const plainContent = articleEl.innerText;
+
+      // Method 1: Modern rich HTML ClipboardItem (preserves all inline styles cleanly in WeChat MP)
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          const item = new ClipboardItem({
+            "text/html": new Blob([htmlContent], { type: "text/html" }),
+            "text/plain": new Blob([plainContent], { type: "text/plain" })
+          });
+          await navigator.clipboard.write([item]);
+          showToast("✅ 正文富文本已复制（不含工具栏），请到微信公众号后台直接 Ctrl+V / Cmd+V 粘贴！");
+          return;
+        } catch (err) {
+          console.warn("ClipboardItem fallback to selection copy:", err);
+        }
+      }
+
+      // Method 2: Range selection fallback (copies only #wechat-article-body)
+      const range = document.createRange();
+      range.selectNode(articleEl);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.execCommand("copy");
+      selection.removeAllRanges();
+      showToast("✅ 正文富文本已复制（兼容模式），请到公众号后台直接粘贴！");
+    }
+  </script>
+</body>
+</html>

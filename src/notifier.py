@@ -32,15 +32,17 @@ def _build_pushplus_html(
     briefing: DailyBriefing,
     poster_url: str | None,
     video_url: str | None = None,
+    wechat_url: str | None = None,
+    xhs_zip_url: str | None = None,
 ) -> str:
-    """Build rich HTML content optimized for WeChat PushPlus viewing."""
+    """Build rich HTML content optimized for WeChat PushPlus multi-platform publishing."""
     parts: list[str] = []
 
     safe_poster = _safe_http_url(poster_url)
     if safe_poster:
         escaped_poster = html.escape(safe_poster, quote=True)
         parts.append(
-            f'<p style="text-align:center;margin:0 0 12px 0;">'
+            f'<p style="text-align:center;margin:0 0 10px 0;">'
             f'<a href="{escaped_poster}" target="_blank">'
             f'<img src="{escaped_poster}" alt="SAP x AI 每日海报" '
             f'style="max-width:100%;border-radius:6px;border:1px solid #e2ddd2;" />'
@@ -49,16 +51,41 @@ def _build_pushplus_html(
             f'长按图片保存封面，或<a href="{escaped_poster}" style="color:#0A6ED1;">点击查看 2x 高清原图</a></p>'
         )
 
+    # Multi-platform quick-access action buttons
+    action_buttons: list[str] = []
+    safe_wechat = _safe_http_url(wechat_url)
+    if safe_wechat:
+        action_buttons.append(
+            f'<a href="{html.escape(safe_wechat, quote=True)}" target="_blank" '
+            f'style="display:inline-block;background:#07C160;color:#FFFFFF;'
+            f'padding:9px 14px;border-radius:6px;text-decoration:none;'
+            f'font-size:12.5px;font-weight:bold;margin:4px;">'
+            f"📋 公众号一键复制排版页</a>"
+        )
     safe_video = _safe_http_url(video_url)
     if safe_video:
-        escaped_video = html.escape(safe_video, quote=True)
-        parts.append(
-            f'<div style="text-align:center;margin:0 0 16px 0;">'
-            f'<a href="{escaped_video}" target="_blank" '
+        action_buttons.append(
+            f'<a href="{html.escape(safe_video, quote=True)}" target="_blank" '
             f'style="display:inline-block;background:#0F2038;color:#E7C87E;'
-            f'padding:10px 20px;border-radius:6px;text-decoration:none;'
-            f'font-size:13px;font-weight:bold;border:1px solid #C89B3C;">'
-            f"▶ 下载今日 9:16 深度口播短视频 (MP4)</a></div>"
+            f'padding:9px 14px;border-radius:6px;text-decoration:none;'
+            f'font-size:12.5px;font-weight:bold;border:1px solid #C89B3C;margin:4px;">'
+            f"▶ 下载 9:16 口播视频 (MP4)</a>"
+        )
+    safe_xhs_zip = _safe_http_url(xhs_zip_url)
+    if safe_xhs_zip:
+        action_buttons.append(
+            f'<a href="{html.escape(safe_xhs_zip, quote=True)}" target="_blank" '
+            f'style="display:inline-block;background:#FF2442;color:#FFFFFF;'
+            f'padding:9px 14px;border-radius:6px;text-decoration:none;'
+            f'font-size:12.5px;font-weight:bold;margin:4px;">'
+            f"🖼 下载小红书 8 图轮播 (ZIP)</a>"
+        )
+
+    if action_buttons:
+        parts.append(
+            f'<div style="text-align:center;margin:0 0 16px 0;padding:8px 4px;'
+            f'background:#F5F2EB;border-radius:6px;border:1px solid #E2DDD2;">'
+            f"{''.join(action_buttons)}</div>"
         )
 
     parts.append(
@@ -92,6 +119,21 @@ def _build_pushplus_html(
                 title_html = f"<b>{title_escaped}</b>"
                 link_badge = ""
 
+            deep_badge = (
+                '<span style="background:#0F2038;color:#E7C87E;font-size:11px;'
+                'padding:1px 6px;border-radius:3px;font-weight:bold;margin-right:4px;">深度</span>'
+                if getattr(item, "is_deep_dive", False)
+                else ""
+            )
+            metric_text = getattr(item, "metric_highlight", "") or ""
+            metric_badge = (
+                f' <span style="background:#FBF6EA;color:#9A6E14;border:1px solid #E6CF95;'
+                f'font-size:11px;padding:1px 6px;border-radius:3px;font-weight:bold;">'
+                f"{html.escape(metric_text)}</span>"
+                if metric_text
+                else ""
+            )
+
             kp_html = ""
             key_points = getattr(item, "key_points", None) or []
             if key_points:
@@ -101,20 +143,21 @@ def _build_pushplus_html(
                 )
                 kp_html = f'<ul style="margin:5px 0 5px 18px;padding:0;font-size:13px;line-height:1.55;">{kp_rows}</ul>'
 
-            impact_text = getattr(item, "impact", "") or ""
-            impact_html = ""
-            if impact_text:
-                impact_html = (
+            takeaway = getattr(item, "actionable_takeaway", "") or getattr(item, "impact", "") or ""
+            takeaway_html = ""
+            if takeaway:
+                label = "实操建议：" if getattr(item, "actionable_takeaway", "") else "影响："
+                takeaway_html = (
                     f'<div style="font-size:12.5px;color:#0F2038;background:#F5F2EB;'
                     f'border-left:3px solid #C89B3C;padding:5px 9px;margin:6px 0;border-radius:2px;">'
-                    f'<b>影响：</b>{html.escape(impact_text)}</div>'
+                    f"<b>{label}</b>{html.escape(takeaway)}</div>"
                 )
 
             parts.append(
                 f'<div style="margin:12px 0;padding-bottom:10px;border-bottom:1px dashed #ece8de;font-size:14px;line-height:1.6;">'
-                f'<b style="color:{accent_color};">[{html.escape(item.tag)}]</b> {title_html}<br/>'
+                f'{deep_badge}<b style="color:{accent_color};">[{html.escape(item.tag)}]</b> {title_html}{metric_badge}<br/>'
                 f'<span style="color:#444;">{html.escape(item.summary)}</span>'
-                f"{kp_html}{impact_html}"
+                f"{kp_html}{takeaway_html}"
                 f'<div style="margin-top:4px;font-size:12px;color:#888;">'
                 f"来源：{html.escape(item.source)}{link_badge}</div>"
                 f"</div>"
@@ -133,17 +176,62 @@ def _build_pushplus_html(
         f"{html.escape(briefing.daily_insight)}</div>"
     )
 
-    # Ready-to-copy Xiaohongshu caption block (strictly no external links)
-    if briefing.xhs_title or briefing.xhs_content:
+    # Xiaohongshu publishing kit (3 backup titles + clean body without links)
+    xhs_titles = list(briefing.xhs_titles or [])
+    if not xhs_titles and briefing.xhs_title:
+        xhs_titles = [briefing.xhs_title]
+
+    if xhs_titles or briefing.xhs_content:
+        titles_html = ""
+        if xhs_titles:
+            title_lines = "".join(
+                f'<div style="margin:3px 0;color:#141C27;"><b>备选{idx}：</b>{html.escape(t)}</div>'
+                for idx, t in enumerate(xhs_titles[:3], start=1)
+            )
+            titles_html = (
+                f'<div style="background:#FFFFFF;border:1px dashed #F0B6BE;padding:8px 10px;'
+                f'border-radius:4px;margin-bottom:8px;">{title_lines}</div>'
+            )
         xhs_body_html = html.escape(briefing.xhs_content).replace("\n", "<br/>")
         parts.append(
             f'<div style="margin-top:16px;background:#FFF7F7;border:1px solid #F3D1D1;'
             f'border-left:4px solid #FF2442;padding:12px 14px;border-radius:4px;font-size:13px;line-height:1.65;">'
             f'<div style="color:#FF2442;font-weight:bold;font-size:13px;margin-bottom:6px;">'
-            f"📕 小红书成品文案（长按复制 · 已去外链防限流）</div>"
-            f'<div style="font-weight:bold;color:#141C27;margin-bottom:6px;">'
-            f"标题：{html.escape(briefing.xhs_title or briefing.headline)}</div>"
+            f"📕 小红书发布素材包（3 个 ≤20 字备选标题 + 去外链正文）</div>"
+            f"{titles_html}"
             f'<div style="color:#333;">{xhs_body_html}</div>'
+            f"</div>"
+        )
+
+    # WeChat Channels (视频号) short caption
+    if briefing.channels_caption:
+        channels_html = html.escape(briefing.channels_caption).replace("\n", "<br/>")
+        parts.append(
+            f'<div style="margin-top:14px;background:#F3F8FF;border:1px solid #CFE0F7;'
+            f'border-left:4px solid #0A6ED1;padding:12px 14px;border-radius:4px;font-size:13px;line-height:1.65;">'
+            f'<div style="color:#0A6ED1;font-weight:bold;font-size:13px;margin-bottom:6px;">'
+            f"📺 视频号短导语（引导点击公众号）</div>"
+            f'<div style="color:#1F2937;">{channels_html}</div>'
+            f"</div>"
+        )
+
+    # WeChat Official Account metadata & preview link
+    if briefing.wechat_title or briefing.wechat_summary or safe_wechat:
+        wechat_link_row = (
+            f'<div style="margin-top:8px;"><a href="{html.escape(safe_wechat, quote=True)}" target="_blank" '
+            f'style="color:#07C160;font-weight:bold;text-decoration:none;">'
+            f"点击打开公众号一键复制排版页 ↗</a></div>"
+            if safe_wechat
+            else ""
+        )
+        parts.append(
+            f'<div style="margin-top:14px;background:#F2FBF6;border:1px solid #CBEAD7;'
+            f'border-left:4px solid #07C160;padding:12px 14px;border-radius:4px;font-size:13px;line-height:1.65;">'
+            f'<div style="color:#05964B;font-weight:bold;font-size:13px;margin-bottom:6px;">'
+            f"🟢 微信公众号标题与摘要</div>"
+            f'<div><b>标题：</b>{html.escape(briefing.wechat_title or briefing.headline)}</div>'
+            f'<div style="margin-top:4px;color:#333;"><b>摘要：</b>{html.escape(briefing.wechat_summary or briefing.daily_insight)}</div>'
+            f"{wechat_link_row}"
             f"</div>"
         )
 
@@ -176,6 +264,8 @@ def _build_markdown(
     briefing: DailyBriefing,
     poster_url: str | None,
     video_url: str | None = None,
+    wechat_url: str | None = None,
+    xhs_zip_url: str | None = None,
 ) -> str:
     """Build rich Markdown summary for ServerChan or WeCom text cards."""
     lines = [
@@ -185,27 +275,41 @@ def _build_markdown(
     ]
     safe_poster = _safe_http_url(poster_url)
     if safe_poster:
-        lines.extend([f"![每日高清海报]({safe_poster})", f"[点击保存 2x 高清原图]({safe_poster})"])
+        lines.extend([f"![每日高清海报]({safe_poster})", f"- [🖼 保存 2x 高清海报原图]({safe_poster})"])
+
+    safe_wechat = _safe_http_url(wechat_url)
+    if safe_wechat:
+        lines.append(f"- [📋 打开公众号一键复制排版页]({safe_wechat})")
 
     safe_video = _safe_http_url(video_url)
     if safe_video:
-        lines.append(f"[▶ 下载今日 9:16 深度口播短视频 (MP4)]({safe_video})")
+        lines.append(f"- [▶ 下载今日 9:16 口播短视频 (MP4)]({safe_video})")
 
-    if safe_poster or safe_video:
+    safe_xhs_zip = _safe_http_url(xhs_zip_url)
+    if safe_xhs_zip:
+        lines.append(f"- [🖼 下载小红书 8 图轮播包 (ZIP)]({safe_xhs_zip})")
+
+    if any([safe_poster, safe_wechat, safe_video, safe_xhs_zip]):
         lines.append("")
 
     def _format_item(item) -> list[str]:
         safe_link = _safe_http_url(getattr(item, "url", ""))
+        deep_prefix = "【深度】" if getattr(item, "is_deep_dive", False) else ""
+        metric_suffix = f"（{item.metric_highlight}）" if getattr(item, "metric_highlight", "") else ""
         item_lines = []
         if safe_link:
-            item_lines.append(f"- **[{item.tag}] [{item.title}]({safe_link})**：{item.summary}（{item.source}）")
+            item_lines.append(
+                f"- {deep_prefix}**[{item.tag}] [{item.title}]({safe_link})**{metric_suffix}：{item.summary}（{item.source}）"
+            )
         else:
-            item_lines.append(f"- **[{item.tag}] {item.title}**：{item.summary}（{item.source}）")
+            item_lines.append(
+                f"- {deep_prefix}**[{item.tag}] {item.title}**{metric_suffix}：{item.summary}（{item.source}）"
+            )
         for kp in (getattr(item, "key_points", None) or [])[:3]:
             item_lines.append(f"  - {kp}")
-        impact_text = getattr(item, "impact", "") or ""
-        if impact_text:
-            item_lines.append(f"  - **影响**：{impact_text}")
+        takeaway = getattr(item, "actionable_takeaway", "") or getattr(item, "impact", "") or ""
+        if takeaway:
+            item_lines.append(f"  - **实操建议**：{takeaway}")
         return item_lines
 
     if briefing.sap_items:
@@ -222,14 +326,27 @@ def _build_markdown(
 
     lines.extend(["", f"### 每日深度观察\n> {briefing.daily_insight}"])
 
-    if briefing.xhs_title or briefing.xhs_content:
+    xhs_titles = list(briefing.xhs_titles or [])
+    if not xhs_titles and briefing.xhs_title:
+        xhs_titles = [briefing.xhs_title]
+
+    if xhs_titles or briefing.xhs_content:
+        lines.extend(["", "### 📕 小红书发布素材（无外链）"])
+        for idx, t in enumerate(xhs_titles[:3], start=1):
+            lines.append(f"- **备选标题{idx}**：{t}")
+        if briefing.xhs_content:
+            lines.extend(["", briefing.xhs_content])
+
+    if briefing.channels_caption:
+        lines.extend(["", "### 📺 视频号短导语", briefing.channels_caption])
+
+    if briefing.wechat_title or briefing.wechat_summary:
         lines.extend(
             [
                 "",
-                "### 📕 小红书成品文案（可直接复制 · 无外链）",
-                f"**标题**：{briefing.xhs_title or briefing.headline}",
-                "",
-                briefing.xhs_content,
+                "### 🟢 微信公众号标题与摘要",
+                f"- **标题**：{briefing.wechat_title or briefing.headline}",
+                f"- **摘要**：{briefing.wechat_summary or briefing.daily_insight}",
             ]
         )
 
@@ -250,13 +367,21 @@ def send_pushplus(
     briefing: DailyBriefing,
     poster_url: str | None = None,
     video_url: str | None = None,
+    wechat_url: str | None = None,
+    xhs_zip_url: str | None = None,
 ) -> bool:
-    """Send daily briefing + poster + video link + XHS copy + raw URLs to WeChat via PushPlus."""
+    """Send full multi-platform kit to Personal WeChat via PushPlus."""
     title = f"SAP×AI深度日报 {briefing.date_str} | {briefing.headline}"
     payload = {
         "token": token,
         "title": title[:100],
-        "content": _build_pushplus_html(briefing, poster_url, video_url),
+        "content": _build_pushplus_html(
+            briefing,
+            poster_url,
+            video_url=video_url,
+            wechat_url=wechat_url,
+            xhs_zip_url=xhs_zip_url,
+        ),
         "template": "html",
     }
     try:
@@ -278,13 +403,21 @@ def send_serverchan(
     briefing: DailyBriefing,
     poster_url: str | None = None,
     video_url: str | None = None,
+    wechat_url: str | None = None,
+    xhs_zip_url: str | None = None,
 ) -> bool:
-    """Send daily briefing + poster/video links to Personal WeChat via ServerChan."""
+    """Send full multi-platform kit to Personal WeChat via ServerChan."""
     title = f"SAP×AI日报 {briefing.date_str} | {briefing.headline}"
     url = f"https://sctapi.ftqq.com/{sendkey}.send"
     payload = {
         "title": title[:32],
-        "desp": _build_markdown(briefing, poster_url, video_url),
+        "desp": _build_markdown(
+            briefing,
+            poster_url,
+            video_url=video_url,
+            wechat_url=wechat_url,
+            xhs_zip_url=xhs_zip_url,
+        ),
     }
     try:
         resp = httpx.post(url, data=payload, timeout=20.0)
@@ -306,6 +439,8 @@ def send_wecom_webhook(
     png_path: Path,
     poster_url: str | None = None,
     video_url: str | None = None,
+    wechat_url: str | None = None,
+    xhs_zip_url: str | None = None,
 ) -> bool:
     """Send both high-res PNG image (raw upload) and Markdown summary via WeCom Webhook."""
     ok = True
@@ -314,7 +449,15 @@ def send_wecom_webhook(
             webhook_url,
             json={
                 "msgtype": "markdown",
-                "markdown": {"content": _build_markdown(briefing, poster_url, video_url)},
+                "markdown": {
+                    "content": _build_markdown(
+                        briefing,
+                        poster_url,
+                        video_url=video_url,
+                        wechat_url=wechat_url,
+                        xhs_zip_url=xhs_zip_url,
+                    )
+                },
             },
             timeout=20.0,
         )
@@ -356,6 +499,8 @@ def dispatch_notifications(
     png_path: Path,
     poster_url: str | None = None,
     video_url: str | None = None,
+    wechat_url: str | None = None,
+    xhs_zip_url: str | None = None,
 ) -> int:
     """Dispatch notifications to all configured WeChat/WeCom channels.
 
@@ -363,6 +508,9 @@ def dispatch_notifications(
     """
     resolved_poster = (poster_url or os.getenv("POSTER_PUBLIC_URL", "")).strip() or None
     resolved_video = (video_url or os.getenv("VIDEO_PUBLIC_URL", "")).strip() or None
+    resolved_wechat = (wechat_url or os.getenv("WECHAT_ARTICLE_URL", "")).strip() or None
+    resolved_xhs_zip = (xhs_zip_url or os.getenv("XHS_ZIP_URL", "")).strip() or None
+
     pushplus_token = os.getenv("PUSHPLUS_TOKEN", "").strip()
     serverchan_key = os.getenv("SERVERCHAN_SENDKEY", "").strip()
     wecom_webhook = os.getenv("WECOM_WEBHOOK_URL", "").strip()
@@ -373,12 +521,22 @@ def dispatch_notifications(
         return 0
 
     sent_count = 0
-    if pushplus_token and send_pushplus(pushplus_token, briefing, resolved_poster, resolved_video):
+    if pushplus_token and send_pushplus(
+        pushplus_token, briefing, resolved_poster, resolved_video, resolved_wechat, resolved_xhs_zip
+    ):
         sent_count += 1
-    if serverchan_key and send_serverchan(serverchan_key, briefing, resolved_poster, resolved_video):
+    if serverchan_key and send_serverchan(
+        serverchan_key, briefing, resolved_poster, resolved_video, resolved_wechat, resolved_xhs_zip
+    ):
         sent_count += 1
     if wecom_webhook and send_wecom_webhook(
-        wecom_webhook, briefing, png_path, resolved_poster, resolved_video
+        wecom_webhook,
+        briefing,
+        png_path,
+        resolved_poster,
+        resolved_video,
+        resolved_wechat,
+        resolved_xhs_zip,
     ):
         sent_count += 1
 

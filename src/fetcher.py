@@ -68,7 +68,7 @@ def is_sap_ai_related(article: NewsArticle) -> bool:
     return False
 
 
-def clean_html(raw_text: str, max_length: int = 1000) -> str:
+def clean_html(raw_text: str, max_length: int = 3000) -> str:
     """Strip HTML tags, unescape entities, collapse whitespace, and truncate cleanly."""
     if not raw_text:
         return ""
@@ -258,7 +258,7 @@ class RSSNewsProvider(NewsSourceProvider):
                     url=link,
                     source=name,
                     category=category,
-                    summary=clean_html(chosen_text, max_length=1000),
+                    summary=clean_html(chosen_text, max_length=3000),
                     published_at=_parse_entry_datetime(entry),
                 )
             )

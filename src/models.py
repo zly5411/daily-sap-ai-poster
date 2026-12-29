@@ -1,4 +1,4 @@
-"""Pydantic data models for news fetching, structured briefing, short video, and multi-platform copy."""
+"""Pydantic data models for news fetching, 3-min structured briefing, and multi-platform copy."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ class NewsArticle(BaseModel):
 
 
 class BriefingItem(BaseModel):
-    """Single curated news item displayed on the daily poster, XHS slides, and 9:16 video."""
+    """Single curated news item displayed on poster, XHS slides, WeChat article, and 9:16 video."""
 
     tag: str = Field(
         ...,
@@ -32,7 +32,11 @@ class BriefingItem(BaseModel):
     )
     metric_highlight: str = Field(
         default="",
-        description="该条资讯最吸睛的 1 个短数字或强冲击核心词（2~8字符，如 90%、153次、成本砍半、60%+、3天迁移），优先提取原文真实量化指标。",
+        description="该条资讯最吸睛的 1 个短数字或强冲击核心词（2~8字符，如 90%、153次、成本砍半、60%+、数天迁移），优先提取原文真实量化指标。",
+    )
+    is_deep_dive: bool = Field(
+        default=False,
+        description="是否为今日重点深挖条目（全篇 6 条中恰好选 2 条含硬数字、架构演进、降本突破、安全事件或大企实战的最硬核新闻设为 True，其余 4 条设为 False）。",
     )
     summary: str = Field(
         ...,
@@ -48,20 +52,24 @@ class BriefingItem(BaseModel):
     )
     key_points: list[str] = Field(
         default_factory=list,
-        description="供 9:16 短视频分镜卡片展示的 2~3 条核心看点/技术细节，每条 14~26 字，提炼原文里的具体动作、能力或数据。",
+        description="供短视频卡片、小红书轮播与公众号拆解展示的 2~3 条核心看点/技术细节，每条 14~28 字，必须提炼原文里的具体机制、版本、动作或数据。",
     )
     impact: str = Field(
         default="",
-        description="供短视频卡片高亮展示的一句话深度点评（24~42字），讲透对企业、SAP 顾问或 AI 落地的实际影响。",
+        description="一句话讲透业务边界、代价、风险或对企业架构的真实影响（24~44字），拒绝空洞公关话术。",
+    )
+    actionable_takeaway: str = Field(
+        default="",
+        description="给 SAP/IT 一线从业者的一句话实操启示（20~42字）：明确告诉同行该学什么、查什么、测什么或避什么坑。",
     )
     spoken_script: str = Field(
         default="",
-        description="供短视频主播朗读的精炼口语化简体中文深度解说词（严格控制在 55~75 字），按“核心变化 → 关键细节/数据 → 对企业的影响”直奔主题、高信息密度、利于完播。",
+        description="供 3 分钟短视频朗读与公众号长文展开的自然大白话深度口播词：is_deep_dive=True 的 Top 2 条严格控制在 150~175 字/条；其余 4 条快讯严格控制在 85~105 字/条。",
     )
 
 
 class DailyBriefing(BaseModel):
-    """Structured Chinese daily briefing rendered to poster, short video, WeChat, Channels, and XHS."""
+    """Structured Chinese daily briefing rendered to poster, 3-min video, WeChat, Channels, and XHS."""
 
     date_str: str = Field(
         ...,
@@ -89,11 +97,15 @@ class DailyBriefing(BaseModel):
     )
     video_hook: str = Field(
         ...,
-        description="供短视频开场直接切入的 25~42 字爆点开场白：严禁出现“欢迎收看/X月X日日报/大家好”等播音腔，前 15 字必须抛出反差数据、核心冲突或一线真实痛点！",
+        description="供 3 分钟短视频开场直接切入的 55~70 字高密度开场白：严禁播音腔，前 15 字抛反差数据/翻车点/痛点，并点明今天最值得听的两条硬核深挖干货。",
+    )
+    mid_rehook: str = Field(
+        default="",
+        description="中段防划走过门词（严格 20~30 字），放在第 2 条深挖与第 3 条快讯之间，抛一个小悬念拉高下半场留存。",
     )
     video_outro: str = Field(
         default="",
-        description="供短视频结尾“每日观察”页朗读的 45~65 字深度收尾口播，串起当日企业 AI 趋势主线，并自然引导关注与评论。",
+        description="供短视频结尾“每日观察”页朗读的 65~80 字深度收尾口播，串联今日 1 条底层主线，并抛出 1 个能引发 SAP/IT 同行评论的具体问题。",
     )
     xhs_title: str = Field(
         default="",
@@ -101,15 +113,15 @@ class DailyBriefing(BaseModel):
     )
     xhs_titles: list[str] = Field(
         default_factory=list,
-        description="固定生成 3 个严格 ≤20 字的小红书备选标题，聚焦反差数据或企业数字化/SAP 从业者痛点，不低俗标题党、不含外链。",
+        description="固定生成 3 个严格 ≤20 字的小红书备选标题，统一采用“反差事实/具体数字 + 利益/风险绑定”公式，禁止震惊/炸裂等廉价词、不含外链。",
     )
     xhs_content: str = Field(
         default="",
-        description="可直接复制发布的小红书正文（180~320字）：包含简短开场、分点梳理今日重点、一句互动提问及 5~6 个中文话题标签（如 #SAP #BusinessAI #AI前沿 #企业数字化 #大模型落地）。严禁包含任何 http/https 网址外链！",
+        description="可直接复制发布的小红书正文（180~320字）：包含简短开场、分点梳理今日重点、一句具体同行互动提问及 5~6 个中文话题标签。严禁包含任何 http/https 网址外链！",
     )
     channels_caption: str = Field(
         default="",
-        description="视频号短导语（60~100字）：精炼抛出当日看点，自然引导观众点击下方公众号卡片或主页查看完整图文与参考信源，附 3~5 个话题标签，不含外链。",
+        description="视频号短导语（60~100字）：精炼抛出当日反差看点，自然引导观众点击下方公众号卡片或主页查看完整深度图文与参考信源，附 3~5 个话题标签，不含外链。",
     )
     wechat_title: str = Field(
         default="",

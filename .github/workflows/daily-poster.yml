@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       mock:
-        description: "使用 --mock 样例数据测试排版、短视频与微信推送（不消耗 Gemini API）"
+        description: "使用 --mock 样例数据测试排版、短视频与一源多发推送（不消耗 Gemini API）"
         required: false
         default: false
         type: boolean
@@ -18,6 +18,11 @@ on:
         type: boolean
       with_video:
         description: "同时合成 9:16 口播短视频（默认开启，走免费 edge-tts，0 新增 API 额度）"
+        required: false
+        default: true
+        type: boolean
+      with_xhs_slides:
+        description: "同时生成小红书 3:4 八图轮播并打包 ZIP 上传 Release（默认开启）"
         required: false
         default: true
         type: boolean
@@ -58,7 +63,7 @@ jobs:
           echo "RUN_DATE=${RUN_DATE}" >> "$GITHUB_ENV"
           echo "Run date (Asia/Shanghai): ${RUN_DATE}"
 
-      - name: Generate daily briefing, 2x PNG poster, and 9:16 short video
+      - name: Generate daily briefing, poster, XHS 8-slides, and 3-min short video
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
@@ -66,6 +71,7 @@ jobs:
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
           TTS_PROVIDER: ${{ vars.TTS_PROVIDER || 'edge' }}
           EDGE_TTS_VOICE: ${{ vars.EDGE_TTS_VOICE || 'zh-CN-YunyangNeural' }}
+          EDGE_TTS_RATE: ${{ vars.EDGE_TTS_RATE || '+10%' }}
           GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts' }}
           GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE || 'Kore' }}
         run: |
@@ -79,13 +85,17 @@ jobs:
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.with_video }}" != "false" ]; then
             ARGS="${ARGS} --with-video --video-optional"
           fi
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.with_xhs_slides }}" != "false" ]; then
+            ARGS="${ARGS} --with-xhs-slides"
+          fi
           python main.py ${ARGS}
 
-      - name: Persist seen URLs and latest poster to repository
+      - name: Persist seen URLs and latest poster, then render & publish WeChat HTML
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+          # Step A: commit & push latest poster first so we have an immutable commit SHA for jsDelivr
           git add -f latest/poster.png latest/briefing.json
           if [ -f data/seen_urls.json ]; then
             git add -f data/seen_urls.json
@@ -96,43 +106,78 @@ jobs:
             git push
           fi
 
-          COMMIT_SHA=$(git rev-parse HEAD)
-          POSTER_URL="https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${COMMIT_SHA}/latest/poster.png"
+          POSTER_SHA=$(git rev-parse HEAD)
+          POSTER_URL="https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${POSTER_SHA}/latest/poster.png"
           echo "POSTER_URL=${POSTER_URL}" >> "$GITHUB_ENV"
           echo "Poster CDN URL: ${POSTER_URL}"
 
-      - name: Publish MP4 video to rolling GitHub Release (no Git bloat)
+          # Step B: render inline-CSS WeChat article referencing the exact jsDelivr HTTPS poster URL
+          python main.py --render-wechat-only --date "${RUN_DATE}" --poster-url "${POSTER_URL}" --sync-latest
+          git add -f latest/wechat.html
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(daily): update WeChat article HTML for ${RUN_DATE}"
+            git push
+          fi
+
+          REPO_OWNER="${GITHUB_REPOSITORY%%/*}"
+          REPO_NAME="${GITHUB_REPOSITORY##*/}"
+          WECHAT_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}/latest/wechat.html"
+          echo "WECHAT_URL=${WECHAT_URL}" >> "$GITHUB_ENV"
+          echo "WeChat Preview URL (GitHub Pages): ${WECHAT_URL}"
+
+      - name: Publish MP4 video and XHS 8-slides ZIP to rolling GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VIDEO_SRC="output/${RUN_DATE}/daily_video.mp4"
-          if [ ! -f "${VIDEO_SRC}" ]; then
-            echo "No daily_video.mp4 generated; skipping Release upload."
+          XHS_ZIP_SRC="output/${RUN_DATE}/xhs-slides-${RUN_DATE}.zip"
+
+          if [ ! -f "${VIDEO_SRC}" ] && [ ! -f "${XHS_ZIP_SRC}" ]; then
+            echo "No MP4 or XHS ZIP generated; skipping Release upload."
             echo "VIDEO_URL=" >> "$GITHUB_ENV"
+            echo "XHS_ZIP_URL=" >> "$GITHUB_ENV"
             exit 0
           fi
 
-          ASSET_NAME="sap-ai-daily-${RUN_DATE}.mp4"
-          cp "${VIDEO_SRC}" "/tmp/${ASSET_NAME}"
-
           if ! gh release view latest-video >/dev/null 2>&1; then
             gh release create latest-video \
-              --title "Latest Daily SAP x AI Short Videos" \
-              --notes "自动托管最近 7 天生成的 9:16 竖屏口播短视频（不占用 Git 历史体积）。"
+              --title "Latest Daily SAP x AI Media Assets" \
+              --notes "自动托管最近 7 天生成的 9:16 口播短视频（MP4）与小红书 8 图轮播包（ZIP），不占用 Git 历史体积。"
           fi
 
-          gh release upload latest-video "/tmp/${ASSET_NAME}" --clobber
+          VIDEO_URL=""
+          if [ -f "${VIDEO_SRC}" ]; then
+            VIDEO_ASSET="sap-ai-daily-${RUN_DATE}.mp4"
+            cp "${VIDEO_SRC}" "/tmp/${VIDEO_ASSET}"
+            gh release upload latest-video "/tmp/${VIDEO_ASSET}" --clobber
+            VIDEO_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-video/${VIDEO_ASSET}"
+          fi
 
-          # Prune older MP4 assets on latest-video release, keeping the newest 7
-          OLD_ASSETS=$(gh release view latest-video --json assets --jq '[.assets | sort_by(.updatedAt) | reverse | .[7:][].name] | .[]')
-          for old in ${OLD_ASSETS}; do
-            echo "Pruning old release asset: ${old}"
+          XHS_ZIP_URL=""
+          if [ -f "${XHS_ZIP_SRC}" ]; then
+            XHS_ASSET="xhs-slides-${RUN_DATE}.zip"
+            cp "${XHS_ZIP_SRC}" "/tmp/${XHS_ASSET}"
+            gh release upload latest-video "/tmp/${XHS_ASSET}" --clobber
+            XHS_ZIP_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-video/${XHS_ASSET}"
+          fi
+
+          # Prune older MP4 and ZIP assets separately, keeping the newest 7 of each
+          OLD_MP4S=$(gh release view latest-video --json assets --jq '[.assets[] | select(.name | endswith(".mp4"))] | sort_by(.updatedAt) | reverse | .[7:][].name')
+          for old in ${OLD_MP4S}; do
+            echo "Pruning old MP4 asset: ${old}"
             gh release delete-asset latest-video "${old}" --yes || true
           done
 
-          VIDEO_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-video/${ASSET_NAME}"
+          OLD_ZIPS=$(gh release view latest-video --json assets --jq '[.assets[] | select(.name | endswith(".zip"))] | sort_by(.updatedAt) | reverse | .[7:][].name')
+          for old in ${OLD_ZIPS}; do
+            echo "Pruning old ZIP asset: ${old}"
+            gh release delete-asset latest-video "${old}" --yes || true
+          done
+
           echo "VIDEO_URL=${VIDEO_URL}" >> "$GITHUB_ENV"
-          echo "Video Release URL: ${VIDEO_URL}"
+          echo "XHS_ZIP_URL=${XHS_ZIP_URL}" >> "$GITHUB_ENV"
+          echo "Video Release URL  : ${VIDEO_URL}"
+          echo "XHS ZIP Release URL: ${XHS_ZIP_URL}"
 
       - name: Send WeChat / WeCom notifications
         env:
@@ -144,9 +189,15 @@ jobs:
           if [ -n "${VIDEO_URL}" ]; then
             NOTIFY_ARGS="${NOTIFY_ARGS} --video-url ${VIDEO_URL}"
           fi
+          if [ -n "${WECHAT_URL}" ]; then
+            NOTIFY_ARGS="${NOTIFY_ARGS} --wechat-url ${WECHAT_URL}"
+          fi
+          if [ -n "${XHS_ZIP_URL}" ]; then
+            NOTIFY_ARGS="${NOTIFY_ARGS} --xhs-zip-url ${XHS_ZIP_URL}"
+          fi
           python main.py ${NOTIFY_ARGS}
 
-      - name: Upload daily poster and video artifact
+      - name: Upload daily multi-platform artifact
         uses: actions/upload-artifact@v4
         with:
           name: sap-ai-poster-${{ env.RUN_DATE }}

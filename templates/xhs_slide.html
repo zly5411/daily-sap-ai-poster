@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, initial-scale=1.0" />
+  <title>XHS Slide {{ slide_index + 1 }}/{{ total_slides }}</title>
+  <style>
+    :root {
+      --navy-950: #0A1525;
+      --navy-900: #0F2038;
+      --navy-800: #183254;
+      --sap-blue: #0A6ED1;
+      --sap-blue-soft: #EBF3FC;
+      --ai-soft: #EDF2F8;
+      --gold: #C89B3C;
+      --gold-light: #E8CA82;
+      --gold-soft: #FBF6EA;
+      --paper: #F5F2EB;
+      --card: #FFFFFF;
+      --border: #E2DDD2;
+      --border-strong: #CEC7B7;
+      --ink-primary: #141C27;
+      --ink-secondary: #3D4A5B;
+      --ink-muted: #768291;
+      --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "Hiragino Sans GB", "WenQuanYi Zen Hei", sans-serif;
+      --font-serif: "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+      --font-mono: "SFMono-Regular", Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 1080px;
+      height: 1440px;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    .slide {
+      width: 1080px;
+      height: 1440px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ==================== COVER SLIDE (01) ==================== */
+    .slide.cover {
+      background-color: var(--navy-900);
+      color: #F7F5F0;
+      padding: 64px 68px 56px 68px;
+      justify-content: space-between;
+    }
+
+    .cover::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 340px;
+      height: 340px;
+      border-left: 1px solid rgba(200, 155, 60, 0.2);
+      border-bottom: 1px solid rgba(200, 155, 60, 0.2);
+      pointer-events: none;
+    }
+
+    .cover-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 24px;
+      border-bottom: 1px solid rgba(247, 245, 240, 0.18);
+    }
+
+    .cover-brand {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #FFFFFF;
+    }
+
+    .cover-brand .x {
+      color: var(--gold);
+    }
+
+    .cover-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      color: rgba(247, 245, 240, 0.85);
+    }
+
+    .cover-issue {
+      padding: 5px 14px;
+      border: 1.5px solid var(--gold);
+      color: var(--gold-light);
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .cover-main {
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+      margin: auto 0;
+    }
+
+    .cover-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--gold-light);
+    }
+
+    .cover-kicker::before {
+      content: "";
+      width: 44px;
+      height: 4px;
+      background-color: var(--gold);
+      display: inline-block;
+    }
+
+    .cover-title {
+      font-size: 74px;
+      font-weight: 800;
+      line-height: 1.24;
+      color: #FFFFFF;
+      letter-spacing: 0.01em;
+    }
+
+    .cover-subtitle {
+      font-size: 30px;
+      line-height: 1.58;
+      color: rgba(247, 245, 240, 0.84);
+      padding-left: 22px;
+      border-left: 6px solid var(--sap-blue);
+    }
+
+    .cover-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .metric-chip {
+      min-width: 0;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(200, 155, 60, 0.36);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .metric-chip-val {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gold-light);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-chip-label {
+      font-size: 19px;
+      color: rgba(247, 245, 240, 0.72);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cover-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 24px;
+      border-top: 1px solid rgba(247, 245, 240, 0.16);
+      font-size: 24px;
+      color: rgba(247, 245, 240, 0.76);
+    }
+
+    .swipe-pill {
+      padding: 10px 24px;
+      background-color: var(--gold);
+      color: var(--navy-950);
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: 0.06em;
+    }
+
+    /* ==================== ITEM SLIDES (02 - 07) ==================== */
+    .slide.item-slide {
+      background-color: var(--paper);
+      color: var(--ink-primary);
+    }
+
+    .item-header {
+      background-color: var(--navy-900);
+      color: #F7F5F0;
+      padding: 36px 64px 32px 64px;
+      border-bottom: 5px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .item-header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .sec-badge {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      padding: 5px 14px;
+      background-color: var(--sap-blue);
+      color: #FFFFFF;
+    }
+
+    .slide.ai-card .sec-badge {
+      background-color: var(--gold);
+      color: var(--navy-950);
+    }
+
+    .sec-label {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #FFFFFF;
+    }
+
+    .item-header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .deep-ribbon {
+      padding: 6px 16px;
+      background-color: var(--gold);
+      color: var(--navy-950);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .page-counter {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: rgba(247, 245, 240, 0.8);
+    }
+
+    .item-content {
+      flex: 1;
+      padding: 44px 64px 32px 64px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 0;
+    }
+
+    .hero-metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background-color: var(--card);
+      border: 1.5px solid var(--border);
+      border-left: 8px solid var(--sap-blue);
+      padding: 26px 34px;
+    }
+
+    .slide.ai-card .hero-metric-row {
+      border-left-color: var(--navy-900);
+    }
+
+    .hero-metric-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hero-metric-kicker {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+    }
+
+    .hero-metric-val {
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--sap-blue);
+      letter-spacing: -0.01em;
+    }
+
+    .slide.ai-card .hero-metric-val {
+      color: var(--navy-900);
+    }
+
+    .hero-tag-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .tag-pill {
+      font-size: 24px;
+      font-weight: 700;
+      padding: 8px 20px;
+      background-color: var(--sap-blue-soft);
+      color: var(--sap-blue);
+      border: 1.5px solid rgba(10, 110, 209, 0.25);
+    }
+
+    .slide.ai-card .tag-pill {
+      background-color: var(--ai-soft);
+      color: var(--navy-900);
+      border-color: rgba(15, 32, 56, 0.22);
+    }
+
+    .source-caption {
+      font-size: 20px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .main-card {
+      flex: 1;
+      background-color: var(--card);
+      border: 1.5px solid var(--border);
+      padding: 40px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 26px;
+      min-height: 0;
+    }
+
+    .item-title {
+      font-size: 45px;
+      font-weight: 800;
+      line-height: 1.28;
+      color: var(--ink-primary);
+    }
+
+    .item-summary {
+      font-size: 31px;
+      line-height: 1.56;
+      color: var(--ink-secondary);
+    }
+
+    .kp-list {
+      margin-top: auto;
+      background-color: #FAF8F3;
+      border: 1px solid var(--border);
+      padding: 26px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .kp-title {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--sap-blue);
+    }
+
+    .slide.ai-card .kp-title {
+      color: var(--navy-900);
+    }
+
+    .kp-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      font-size: 27px;
+      line-height: 1.48;
+      color: var(--ink-primary);
+    }
+
+    .kp-dot {
+      width: 11px;
+      height: 11px;
+      margin-top: 14px;
+      background-color: var(--sap-blue);
+      flex-shrink: 0;
+    }
+
+    .slide.ai-card .kp-dot {
+      background-color: var(--navy-900);
+    }
+
+    .takeaway-box {
+      background-color: var(--navy-900);
+      color: #FFFFFF;
+      border-left: 7px solid var(--gold);
+      padding: 26px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .takeaway-label {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--gold-light);
+    }
+
+    .takeaway-text {
+      font-size: 28px;
+      line-height: 1.5;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+
+    .item-footer {
+      height: 58px;
+      padding: 0 64px;
+      background-color: #EFECE3;
+      border-top: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 19px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    /* ==================== OUTRO SLIDE (08) ==================== */
+    .slide.outro {
+      background-color: var(--navy-900);
+      color: #F7F5F0;
+      padding: 64px 68px 56px 68px;
+      justify-content: space-between;
+    }
+
+    .outro-main {
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+      margin: auto 0;
+    }
+
+    .insight-panel {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(200, 155, 60, 0.42);
+      border-left: 8px solid var(--gold);
+      padding: 44px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .insight-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .insight-panel-cn {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--gold-light);
+    }
+
+    .insight-panel-en {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: rgba(247, 245, 240, 0.52);
+      letter-spacing: 0.12em;
+    }
+
+    .insight-body {
+      font-family: var(--font-serif);
+      font-size: 42px;
+      line-height: 1.58;
+      color: #FFFFFF;
+      font-weight: 500;
+    }
+
+    .tags-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .tag-chip {
+      padding: 10px 22px;
+      font-size: 23px;
+      font-weight: 600;
+      color: var(--gold-light);
+      background: rgba(200, 155, 60, 0.12);
+      border: 1px solid rgba(200, 155, 60, 0.36);
+    }
+
+    .question-box {
+      background-color: #163052;
+      border: 1.5px solid rgba(10, 110, 209, 0.65);
+      padding: 32px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .question-kicker {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--gold-light);
+      letter-spacing: 0.08em;
+    }
+
+    .question-text {
+      font-size: 30px;
+      line-height: 1.55;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  {% if slide.kind == "cover" %}
+  <main class="slide cover">
+    <header class="cover-top">
+      <div class="cover-brand">SAP <span class="x">×</span> AI BRIEFING</div>
+      <div class="cover-meta">
+        <span>{{ briefing.date_str }} · {{ weekday_cn }}</span>
+        <span class="cover-issue">{{ issue_no }}</span>
+      </div>
+    </header>
+
+    <section class="cover-main">
+      <div class="cover-kicker">2 条深度拆解 + 4 条硬核快讯</div>
+      <h1 class="cover-title">{{ slide.cover_title }}</h1>
+      <p class="cover-subtitle">{{ briefing.wechat_summary or briefing.daily_insight }}</p>
+
+      <div class="cover-metrics">
+        {% for _, item in slide.preview_items[:3] %}
+        <div class="metric-chip">
+          <div class="metric-chip-val">{{ item.metric_highlight or item.tag }}</div>
+          <div class="metric-chip-label">{{ item.tag }} · {{ item.title }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <footer class="cover-footer">
+      <span>共 8 页 · 干货建议先收藏</span>
+      <span class="swipe-pill">左滑看深度拆解 →</span>
+    </footer>
+  </main>
+
+  {% elif slide.kind == "item" %}
+  <main class="slide item-slide {{ 'sap-card' if slide.category == 'sap' else 'ai-card' }}">
+    <header class="item-header">
+      <div class="item-header-left">
+        <span class="sec-badge">{{ "%02d" | format(slide.item_order) }}</span>
+        <span class="sec-label">{{ "SAP × AI 焦点" if slide.category == "sap" else "全球 AI 热点" }}</span>
+      </div>
+      <div class="item-header-right">
+        {% if slide.item.is_deep_dive %}
+        <span class="deep-ribbon">★ 深度拆解</span>
+        {% endif %}
+        <span class="page-counter">{{ "%02d" | format(slide_index + 1) }} / {{ "%02d" | format(total_slides) }}</span>
+      </div>
+    </header>
+
+    <section class="item-content">
+      <div class="hero-metric-row">
+        <div class="hero-metric-left">
+          <span class="hero-metric-kicker">{{ "KEY METRIC · 核心看点数字" if slide.item.metric_highlight else "FOCUS TOPIC · 主题焦点" }}</span>
+          <div class="hero-metric-val">{{ slide.item.metric_highlight or slide.item.tag }}</div>
+        </div>
+        <div class="hero-tag-stack">
+          <span class="tag-pill">{{ slide.item.tag }}</span>
+          <span class="source-caption">{{ slide.item.source }}</span>
+        </div>
+      </div>
+
+      <article class="main-card">
+        <h1 class="item-title">{{ slide.item.title }}</h1>
+        <p class="item-summary">{{ slide.item.summary }}</p>
+
+        {% if slide.item.key_points %}
+        <div class="kp-list">
+          <div class="kp-title">KEY TAKEAWAYS · 硬核拆解要点</div>
+          {% for kp in slide.item.key_points[:3] %}
+          <div class="kp-item">
+            <span class="kp-dot"></span>
+            <span>{{ kp }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </article>
+
+      <section class="takeaway-box">
+        <div class="takeaway-label">ACTIONABLE TAKEAWAY · 一线实操启示</div>
+        <div class="takeaway-text">{{ slide.item.actionable_takeaway or slide.item.impact }}</div>
+      </section>
+    </section>
+
+    <footer class="item-footer">
+      <span>SAP × AI 每日硬核简报 · {{ briefing.date_str }}</span>
+      <span>左滑继续看下一条 →</span>
+    </footer>
+  </main>
+
+  {% else %}
+  <main class="slide outro">
+    <header class="cover-top">
+      <div class="cover-brand">SAP <span class="x">×</span> AI BRIEFING</div>
+      <div class="cover-meta">
+        <span>{{ "%02d" | format(slide_index + 1) }} / {{ "%02d" | format(total_slides) }}</span>
+        <span class="cover-issue">{{ issue_no }}</span>
+      </div>
+    </header>
+
+    <section class="outro-main">
+      <div class="cover-kicker">CLOSING INSIGHT · 今日底层主线</div>
+      <div class="insight-panel">
+        <div class="insight-panel-head">
+          <span class="insight-panel-cn">每日深度观察</span>
+          <span class="insight-panel-en">DAILY INSIGHT</span>
+        </div>
+        <p class="insight-body">{{ briefing.daily_insight }}</p>
+      </div>
+
+      <div class="tags-grid">
+        {% for _, item in slide.all_items %}
+        <span class="tag-chip"># {{ item.tag }}</span>
+        {% endfor %}
+      </div>
+
+      <div class="question-box">
+        <div class="question-kicker">💬 评论区聊聊你的一线看法</div>
+        <div class="question-text">{{ slide.closing_question }}</div>
+      </div>
+    </section>
+
+    <footer class="cover-footer">
+      <span>点赞 + 收藏，明天早上 7 点半准时更新</span>
+      <span class="swipe-pill">关注不迷路</span>
+    </footer>
+  </main>
+  {% endif %}
+</body>
+</html>
