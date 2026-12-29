@@ -1,123 +1,122 @@
 {
-  "date_str": "2026.12.29",
-  "headline": "AI进ERP先评测，隐私监管双收紧",
+  "date_str": "2026.12.30",
+  "headline": "BTP混编提速与智能体评测成焦点",
   "sap_items": [
     {
-      "tag": "Joule Studio",
-      "title": "Joule Studio推智能体评测",
-      "metric_highlight": "全链路评测",
-      "is_deep_dive": true,
-      "summary": "Joule Studio推智能体评测，校验中间决策、工具调用与规则，上线前拦截越权风险。",
-      "source": "SAP Community - Technology",
-      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/inside-ai-agent-evaluation-in-joule-studio/ba-p/14548235",
-      "key_points": [
-        "覆盖低代码与专业代码定制智能体的评测",
-        "不止看最终答案，校验工具调用、执行顺序与规则",
-        "用正反业务上下文做上线前压测并持续监控生产"
-      ],
-      "impact": "底层LLM仍是黑盒，若只看输出不测中间步骤，可能错改财务单据或误触发审批流程。",
-      "actionable_takeaway": "上线采购或财务Agent前，先建正反用例集，把工具调用与策略校验写进准入门槛。",
-      "spoken_script": "第一条，SAP详解TechEd发布的Joule Studio智能体评测。传统测试只看固定输入输出，但大模型是黑盒，连上销售、财务API后，跑偏可能升级错订单、改错财务单据。它不止核对答案，还校验中间决策、工具调用顺序与业务规则，上线前正反测、上线后监控。但注意它改不了黑盒本性，全靠用例覆盖。建议先用异常边界搭测试集，再放智能体进生产。"
-    },
-    {
-      "tag": "Business AI",
-      "title": "SAP拟收购Pigment做自主计划",
-      "metric_highlight": "数千Agent",
-      "is_deep_dive": true,
-      "summary": "SAP与Pigment进入独家谈判，预计2027上半年交割，现有SAC与IBP保留。",
-      "source": "SAP News Center",
-      "url": "https://news.sap.com/2026/12/sap-to-acquire-pigment-deliver-autonomous-enterprise-planning",
-      "key_points": [
-        "独家谈判中，交易金额未披露，预计2027上半年交割",
-        "Graphite引擎支持数千AI智能体并发运行",
-        "承诺SAC与IBP继续保留并对接BDC与Joule"
-      ],
-      "impact": "交易仍待监管与工会审批，多套计划产品长期如何分工、迁移成本多高尚不明朗。",
-      "actionable_takeaway": "正在评估SAC或IBP的甲方先按既有路线推进，同时盯紧交割后的集成边界。",
-      "spoken_script": "第二条，SAP与Pigment进入独家收购谈判，金额未披露，预计2027上半年交割。核心看点是Graphite引擎，支持数千AI智能体在同一模型并发，打通财务、供应链、人力、销售与合并报表，并对接BDC和Joule。但交易还要过工会与监管审批，且SAC和IBP继续保留，产品分工怎么切尚无答案。建议选型甲方别干等，按原计划推进并留好接口。"
-    },
-    {
       "tag": "SAP BTP",
-      "title": "BTP用Rust加速CAP热路径",
+      "title": "BTP不重写CAP热读快10.2倍",
       "metric_highlight": "10.2倍",
-      "is_deep_dive": false,
-      "summary": "sap-btp-rs不重写CAP，用Rust扛热路径，热BLOB快10.2倍可回退。",
+      "is_deep_dive": true,
+      "summary": "保留CAP与路由，前置Rust扛热路径，热读快10.2倍、冷读快3.4倍。",
       "source": "SAP Community - Technology",
       "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/bringing-rust-to-sap-btp-without-rewriting-your-cap-apps-inside-sap-btp-rs/ba-p/14547202",
       "key_points": [
-        "保留CAP与Approuter，仅热路径前置Rust层",
-        "实测热BLOB提速10.2倍、冷拉取提速3.4倍",
-        "涉鉴权回落Node，单环境变量免部署回退"
+        "接管HANA大文件流、转码、限流及SQL隐私护栏",
+        "鉴权敏感请求失败必回落Node，避免重构安全栈",
+        "预编译npm包免装Rust环境，单变量可秒回滚"
       ],
-      "impact": "借助AI写Rust门槛降低，但引入双栈仍需评估运维排错与PII护栏规则维护成本。",
-      "actionable_takeaway": "BTP大文件传输或限流卡顿时，优先测Rust前置方案，别推翻现有CAP重写。",
-      "spoken_script": "第三条，sap-btp-rs不重写CAP，只在CF热路径前加Rust，扛大对象传输、限流和PII护栏。实测热BLOB快10.2倍、冷拉取快3.4倍，鉴权回落Node，单环境变量免部署回退。遇IO瓶颈可试。"
+      "impact": "把AI编程门槛降低带来的性能红利局限在可控热路径，避免推翻重写的项目风险。",
+      "actionable_takeaway": "先排查CF上卡V8的BLOB或限流接口，再拉取预编译包做小流量灰度压测。",
+      "spoken_script": "先看sap-btp-rs方案：它不重写CAP，保留原Node服务和鉴权，只在热点前加纯Rust，扛住HANA大文件流、图片转码、限流和SQL隐私护栏。实测热缓存快10.2倍，冷读快3.4倍。边界很清楚：鉴权失败必回落Node，免装编译链，改环境变量秒回滚。做BTP的同行别盲目重构，先查哪条接口卡V8，再拿预编译包做压测验证。"
+    },
+    {
+      "tag": "Joule Studio",
+      "title": "Joule新增智能体全链路评测",
+      "metric_highlight": "全链路评测",
+      "is_deep_dive": true,
+      "summary": "Joule Studio推出智能体评测，上线前校验中间决策与工具链并持续监控。",
+      "source": "SAP Community - Technology",
+      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/inside-ai-agent-evaluation-in-joule-studio/ba-p/14548235",
+      "key_points": [
+        "只验最终回复不够，需校验工具调用顺序与政策",
+        "防止错升销售单、错改财务凭证及错推付款方式",
+        "覆盖上线前正反上下文测试与生产端实时监控"
+      ],
+      "impact": "把黑盒AI风险关进测试笼子，但团队必须额外承担业务规则与测试集的维护成本。",
+      "actionable_takeaway": "自建智能体上线前先写齐异常上下文和错单拦截用例，别只凭演示效果拍板。",
+      "spoken_script": "再看Joule Studio在TechEd发布的智能体评测。传统测试看固定输入输出，智能体底层却是黑盒，会动态推理调接口。只看最终回复不够，走偏就可能错升销售单、错改财务单或推错付款方式。它专门验中间决策、调用顺序与业务规则，并在生产实时监控。前提得建正反业务用例，别信演示。做定制智能体的团队，上线前先测异常上下文和规则拦截。"
+    },
+    {
+      "tag": "Business AI",
+      "title": "SAP洽购规划平台Pigment",
+      "metric_highlight": "2027上半年",
+      "is_deep_dive": false,
+      "summary": "双方进入独家谈判，金额未披露，预计2027上半年交割，SAC与IBP保持核心地位。",
+      "source": "SAP News Center",
+      "url": "https://news.sap.com/2026/12/sap-to-acquire-pigment-deliver-autonomous-enterprise-planning",
+      "key_points": [
+        "待员工委员会协商及监管审批，金额暂未披露",
+        "依托Graphite引擎支持数千智能体并发治理建模",
+        "打通财务供应链与人力规划，无缝对接Joule"
+      ],
+      "impact": "补齐实时规划与执行断层，但交割周期至2027年，短期内多平台整合复杂度仍在。",
+      "actionable_takeaway": "在建SAC或IBP项目的甲方别因并购新闻停工，先做好主数据治理和规划口径统一。",
+      "spoken_script": "SAP独家洽购AI规划平台Pigment，金额未披露，待审批后预计2027上半年交割。Graphite引擎支持数千智能体并发治理，打通财务与供应链规划，SAC和IBP保留核心地位，现有规划项目照常推进。"
+    },
+    {
+      "tag": "Joule",
+      "title": "SAP成功计划扩至17项AI服务",
+      "metric_highlight": "17项服务",
+      "is_deep_dive": false,
+      "summary": "2611版新增5项服务，覆盖Joule迁移、用量规划与本地ECC智能体。",
+      "source": "SAP News - AI",
+      "url": "https://news.sap.com/2026/12/sap-expands-success-plan-ai-portfolio",
+      "key_points": [
+        "引导从客户自管迁至SAP托管版Joule平台",
+        "12月起支持合规RISE客户激活本地ECC智能体",
+        "新增标准智能体扩展指导与AI单元消耗规划"
+      ],
+      "impact": "老ECC客户无需立刻全量上云也能试水智能体，但受RISE合同与成功计划门槛限制。",
+      "actionable_takeaway": "用ECC的客户先核对自身RISE合同资格，并在启动前测算清楚AI单元消耗预算。",
+      "spoken_script": "SAP成功计划2611版新增5项AI服务，总数达17项。重点支持迁入托管版Joule、规划AI单元用量，并帮合规RISE客户激活本地ECC智能体，12月已开放。用ECC的甲方先核对合同资格再摸排额度。"
     }
   ],
   "ai_items": [
     {
-      "tag": "数据隐私",
-      "title": "索尼改隐私条款拿用户数据训AI",
-      "metric_highlight": "早生效3月",
+      "tag": "行业观察",
+      "title": "Meta高管录音称AI将胜过人类",
+      "metric_highlight": "29岁高管",
       "is_deep_dive": false,
-      "summary": "PlayStation新条款9月29日生效，允许个人数据训AI，12月26日才通知。",
+      "summary": "纽时曝光录音，Meta AI主管称AI更会做企业，与扎克伯格公开口径反差大。",
       "source": "The Verge AI",
-      "url": "https://www.theverge.com/games/1063188/sony-playstation-policy-update-ai-training",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1063402/meta-ai-alexandr-wang-recording",
       "key_points": [
-        "更新条款允许用个人数据开发及训练AI与ML模型",
-        "条款自2026年9月29日生效，12月26日才发通知"
+        "闭门会上称AI将超越人类，甚至更擅长创办企业",
+        "与扎克伯格公开鼓励人人创业的说法明显不同"
       ],
-      "impact": "先改规生效再滞后告知，若企业软件也暗藏类似条款，极易引发合规与信任危机。",
-      "actionable_takeaway": "排查自家外部SaaS与AI工具的隐私协议，确认是否默认授权训练并保留关闭权。",
-      "spoken_script": "第四条是合规警钟。索尼PlayStation更新隐私政策，允许用账号个人数据训练AI模型。关键新规9月29日已生效，却到12月26日才发邮件通知。给IT提个醒，查外部SaaS协议时盯紧训练授权。"
+      "impact": "头部厂商内部激进观点与对外公关存在温差，企业不能把厂商愿景直接当落地节奏。",
+      "actionable_takeaway": "甲方评估AI产品别只看高管站台口号，必须在核心审批流保留人工拍板机制。",
+      "spoken_script": "纽约时报曝光录音，Meta的29岁AI主管亚历山大·王在闭门会上直言人类太蠢，AI迟早比人更会做企业。这与扎克伯格公开谈创业的口风反差极大。企业选型别光听发布会口号，得提前划清人机拍板边界。"
     },
     {
-      "tag": "AI办公",
-      "title": "Claude内置文档表格PPT套件",
-      "metric_highlight": "三件套",
+      "tag": "算力成本",
+      "title": "2027年AI或用着便宜建着贵",
+      "metric_highlight": "2027趋势",
       "is_deep_dive": false,
-      "summary": "Claude在库标签页内置文档、表格和PPT，体验更顺手，但也引发职场AI水稿泛滥担忧。",
-      "source": "The Verge AI",
-      "url": "https://www.theverge.com/ai-artificial-intelligence/1058674/claude-docs-slides-office-suite-ai-slop",
+      "summary": "投资人与创始人预测2027年智能调用更便宜，基础设施整合且前沿实验室定价权承压。",
+      "source": "TechCrunch AI",
+      "url": "https://techcrunch.com/2026/12/29/ai-will-get-cheaper-to-use-and-pricier-to-build-in-2027",
       "key_points": [
-        "Claude库标签页集成文档、表格与演示文稿工具",
-        "支持在对话框内直接用提示词生成并共享文件",
-        "评论警惕低门槛批量出稿导致职场垃圾内容泛滥"
+        "预测2027年AI调用成本下降，基建趋向整合",
+        "前沿模型实验室定价权面临压力，重塑行业竞争"
       ],
-      "impact": "写PPT和报表成本骤降，但团队沟通里注水材料暴增，审核真伪反而更耗时间。",
-      "actionable_takeaway": "项目周报和方案评审定硬规矩：严禁纯AI堆字，关键数据必须附原始系统出处。",
-      "spoken_script": "第五条，Claude在库标签页塞进文档、表格和PPT，用提示词就能出稿共享。听着顺手，但外媒实测一周后提醒：低门槛出稿会让职场充斥AI水稿。建议项目组严审汇报，关键数据必须带原始出处。"
-    },
-    {
-      "tag": "AI监管",
-      "title": "美国新国会1月3日推AI监管议程",
-      "metric_highlight": "1月3日",
-      "is_deep_dive": false,
-      "summary": "民主党拿下美国参众两院后，1月3日将推动科技巨头与AI数据中心电价影响相关监管。",
-      "source": "The Verge AI",
-      "url": "https://www.theverge.com/policy/1062287/democrats-congress-tech-policy-ai-data-centers",
-      "key_points": [
-        "民主党2026中期选举赢得美国参众两院多数席位",
-        "1月3日新会期将推进科技巨头与AI监管立法",
-        "焦点涵盖AI数据中心推高电价与政策影响力担忧"
-      ],
-      "impact": "即便法案未必最终签署，能源与合规审查升温也会传导到企业云端AI算力成本。",
-      "actionable_takeaway": "海外云部署与AI预算别只盯Token单价，同步预留算力涨价与合规审计余量。",
-      "spoken_script": "第六条，美国2026中期选举民主党拿下两院多数，1月3日就要推AI监管法案。核心焦点直指AI数据中心推高电价，以及巨头影响政策。不管最终签不签，算力账单都可能承压。海外预算记得留余量。"
+      "impact": "模型调用费可能走低而自建训练门槛走高，锁定单一高价闭源长约的机会成本上升。",
+      "actionable_takeaway": "签2027年AI采购合同时避免长周期锁价，技术层预留多模型可替换接口。",
+      "spoken_script": "最后看条行业研判。TechCrunch报道，投资人与创始人预测2027年AI用着更便宜、建着更贵：基建走向整合，前沿实验室定价权承压。对企业IT来说，明年签AI采购合同别锁死长约，架构上提前留好切换口子。"
     }
   ],
-  "daily_insight": "企业AI正告别炫技：一边补评测、抢模型、拼提速，一边防隐私越界、AI水稿与电价监管。",
-  "video_hook": "智能体跑错一步，就可能改错财务凭证！今天拆透SAP的Joule智能体评测，和拟收购Pigment的算盘，再补4条硬核快讯。",
-  "mid_rehook": "先别急着划走，下一条不重写CAP，速度却能飙十倍。",
-  "video_outro": "今天六条看下来，主线很清楚：企业AI正从比谁演示炫，转向控风险、敢上生产。你们上智能体，最卡评测闭环、数据合规，还是老系统改造？欢迎评论区交流。",
-  "xhs_title": "不重写CAP快10.2倍！SAP人必看",
+  "daily_insight": "2027年前夜，企业AI告别比拼炫技：底座靠混合架构稳提速，智能体靠规则评测防错单，采购靠解耦防锁价。",
+  "video_hook": "不改一行CAP代码，BTP读取快了10.2倍。今天拆两条硬货：Rust混合提速怎么回滚，以及Joule智能体上线前怎么防乱改财务单据。",
+  "mid_rehook": "下半场四条快讯，有高管录音曝光，还有明年降价真相。",
+  "video_outro": "今天的底层主线很清晰：企业AI正从比谁会聊，转成拼谁控得住风险、压得下成本。不管混合提速还是智能体评测，底线都是可回滚。你们上线AI最怕哪环翻车？评论区见。",
+  "xhs_title": "不改CAP热读快10.2倍，避开重写坑",
   "xhs_titles": [
-    "不重写CAP快10.2倍！SAP人必看",
-    "隐私条款早3个月生效？企业AI避坑",
-    "怕Agent改错单据？SAP评测上线"
+    "不改CAP热读快10.2倍，避开重写坑",
+    "智能体怕错改财务单？SAP出了评测器",
+    "2027年AI用廉建贵，签长约先缓一缓"
   ],
-  "xhs_content": "做ERP和AI落地的同行，今天6条干货建议先存📌 1. Joule Studio推评测，校验中间决策与工具调用，防Agent改错财务单据。 2. SAP拟收购Pigment，2027H1交割，Graphite支持数千Agent并发，SAC与IBP保留。 3. sap-btp-rs不重写CAP，热BLOB快10.2倍、单变量回退。 4. 索尼隐私条款9月29日生效，12月26日才通知可训AI，查SaaS必防。 5. Claude内置办公三件套，警惕水稿泛滥。 6. 美新国会1月3日推AI电价监管。 💬 你们上Agent最卡评测还是老系统？ #SAP #BTP #Joule #企业AI #AI智能体 #IT架构",
-  "channels_caption": "智能体跑偏可能改错财务单据，CAP不重写竟也能提速10.2倍！点击下方公众号看今日6条深度拆解与原文信源。 #SAP #Joule #企业AI #IT架构",
-  "wechat_title": "不重写CAP快10.2倍，Joule推评测防错改单据",
-  "wechat_summary": "拆解Joule Studio评测机制与SAP拟购Pigment影响，汇集CAP提速10.2倍、隐私条款滞后通知与AI电价监管信号。"
+  "xhs_content": "年底做ERP和AI落地的同行，先别急着重写架构或签长约！拆解今天6条硬核动态👇 1️⃣ BTP保留CAP与路由，前置纯Rust热读快10.2倍、冷读3.4倍，改变量秒回滚 2️⃣ Joule Studio新增智能体评测，查中间决策链，防错改财务单据 3️⃣ SAP洽购Pigment拟2027上半年交割，SAC与IBP继续保留 4️⃣ 成功计划扩至17项AI服务，合规RISE可启用本地ECC智能体 5️⃣ Meta主管录音称AI更会做企业，反差公开口风 6️⃣ 预测2027年AI用廉建贵，定价权承压。💬 你们上线最怕哪环翻车？ #SAP开发 #SAPBTP #企业级AI #ERP实战 #Joule #IT架构",
+  "channels_caption": "不改CAP热读快10.2倍，Joule智能体防错改财务单。企业AI拼的是可控可回滚。点下方公众号看完整图文与原文信源 #SAP #企业级AI #SAPBTP #ERP实战",
+  "wechat_title": "不改CAP热读快10.2倍，Joule智能体开始防错单",
+  "wechat_summary": "从Rust提速BTP、Joule全链路评测，到SAP洽购Pigment、激活ECC智能体及2027成本研判，企业AI正转向控风险与防锁价。"
 }
