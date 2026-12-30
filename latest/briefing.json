@@ -1,122 +1,126 @@
 {
-  "date_str": "2026.12.30",
-  "headline": "BTP混编提速与智能体评测成焦点",
+  "date_str": "2026.12.31",
+  "headline": "ABAP上云沙箱与AI安全",
   "sap_items": [
     {
       "tag": "SAP BTP",
-      "title": "BTP不重写CAP热读快10.2倍",
-      "metric_highlight": "10.2倍",
+      "title": "Rust重写ABAP沙箱并开放MCP",
+      "metric_highlight": "70.35倍",
       "is_deep_dive": true,
-      "summary": "保留CAP与路由，前置Rust扛热路径，热读快10.2倍、冷读快3.4倍。",
+      "summary": "Rust打造680KB网页ABAP沙箱，原生快70.35倍，开放MCP供AI真编译测试。",
       "source": "SAP Community - Technology",
-      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/bringing-rust-to-sap-btp-without-rewriting-your-cap-apps-inside-sap-btp-rs/ba-p/14547202",
+      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/rust-on-sap-btp-part-three-bringing-an-abap-cloud-playground-to-the-browser/ba-p/14550104",
       "key_points": [
-        "接管HANA大文件流、转码、限流及SQL隐私护栏",
-        "鉴权敏感请求失败必回落Node，避免重构安全栈",
-        "预编译npm包免装Rust环境，单变量可秒回滚"
+        "字节码VM原生快70.35倍，WASM提速30.49倍",
+        "单内核撑起8类入口，兼容官方IDE与CLI检查",
+        "开放ADT兼容MCP，让AI编码助手真编译测ABAP"
       ],
-      "impact": "把AI编程门槛降低带来的性能红利局限在可控热路径，避免推翻重写的项目风险。",
-      "actionable_takeaway": "先排查CF上卡V8的BLOB或限流接口，再拉取预编译包做小流量灰度压测。",
-      "spoken_script": "先看sap-btp-rs方案：它不重写CAP，保留原Node服务和鉴权，只在热点前加纯Rust，扛住HANA大文件流、图片转码、限流和SQL隐私护栏。实测热缓存快10.2倍，冷读快3.4倍。边界很清楚：鉴权失败必回落Node，免装编译链，改环境变量秒回滚。做BTP的同行别盲目重构，先查哪条接口卡V8，再拿预编译包做压测验证。"
-    },
-    {
-      "tag": "Joule Studio",
-      "title": "Joule新增智能体全链路评测",
-      "metric_highlight": "全链路评测",
-      "is_deep_dive": true,
-      "summary": "Joule Studio推出智能体评测，上线前校验中间决策与工具链并持续监控。",
-      "source": "SAP Community - Technology",
-      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/inside-ai-agent-evaluation-in-joule-studio/ba-p/14548235",
-      "key_points": [
-        "只验最终回复不够，需校验工具调用顺序与政策",
-        "防止错升销售单、错改财务凭证及错推付款方式",
-        "覆盖上线前正反上下文测试与生产端实时监控"
-      ],
-      "impact": "把黑盒AI风险关进测试笼子，但团队必须额外承担业务规则与测试集的维护成本。",
-      "actionable_takeaway": "自建智能体上线前先写齐异常上下文和错单拦截用例，别只凭演示效果拍板。",
-      "spoken_script": "再看Joule Studio在TechEd发布的智能体评测。传统测试看固定输入输出，智能体底层却是黑盒，会动态推理调接口。只看最终回复不够，走偏就可能错升销售单、错改财务单或推错付款方式。它专门验中间决策、调用顺序与业务规则，并在生产实时监控。前提得建正反业务用例，别信演示。做定制智能体的团队，上线前先测异常上下文和规则拦截。"
-    },
-    {
-      "tag": "Business AI",
-      "title": "SAP洽购规划平台Pigment",
-      "metric_highlight": "2027上半年",
-      "is_deep_dive": false,
-      "summary": "双方进入独家谈判，金额未披露，预计2027上半年交割，SAC与IBP保持核心地位。",
-      "source": "SAP News Center",
-      "url": "https://news.sap.com/2026/12/sap-to-acquire-pigment-deliver-autonomous-enterprise-planning",
-      "key_points": [
-        "待员工委员会协商及监管审批，金额暂未披露",
-        "依托Graphite引擎支持数千智能体并发治理建模",
-        "打通财务供应链与人力规划，无缝对接Joule"
-      ],
-      "impact": "补齐实时规划与执行断层，但交割周期至2027年，短期内多平台整合复杂度仍在。",
-      "actionable_takeaway": "在建SAC或IBP项目的甲方别因并购新闻停工，先做好主数据治理和规划口径统一。",
-      "spoken_script": "SAP独家洽购AI规划平台Pigment，金额未披露，待审批后预计2027上半年交割。Graphite引擎支持数千智能体并发治理，打通财务与供应链规划，SAC和IBP保留核心地位，现有规划项目照常推进。"
-    },
-    {
-      "tag": "Joule",
-      "title": "SAP成功计划扩至17项AI服务",
-      "metric_highlight": "17项服务",
-      "is_deep_dive": false,
-      "summary": "2611版新增5项服务，覆盖Joule迁移、用量规划与本地ECC智能体。",
-      "source": "SAP News - AI",
-      "url": "https://news.sap.com/2026/12/sap-expands-success-plan-ai-portfolio",
-      "key_points": [
-        "引导从客户自管迁至SAP托管版Joule平台",
-        "12月起支持合规RISE客户激活本地ECC智能体",
-        "新增标准智能体扩展指导与AI单元消耗规划"
-      ],
-      "impact": "老ECC客户无需立刻全量上云也能试水智能体，但受RISE合同与成功计划门槛限制。",
-      "actionable_takeaway": "用ECC的客户先核对自身RISE合同资格，并在启动前测算清楚AI单元消耗预算。",
-      "spoken_script": "SAP成功计划2611版新增5项AI服务，总数达17项。重点支持迁入托管版Joule、规划AI单元用量，并帮合规RISE客户激活本地ECC智能体，12月已开放。用ECC的甲方先核对合同资格再摸排额度。"
+      "impact": "明确限定为受限教学沙箱而非生产运行时，避免团队误把CAP原型当生产架构上线。",
+      "actionable_takeaway": "试把官方MCP接进AI编程工具，让ABAP代码先过编译与Clean Core预检。",
+      "article_body": "SAP社区发布开源项目abap-cloud-rs，用纯Rust实现ABAP Cloud及受管RAP运行时，打进680KB浏览器包。该项目基于kirigami解析器，明确限定为免部署教学沙箱，不能替代生产ABAP系统。",
+      "spoken_script": "想试几行新ABAP语法，过去得等整套后端启动。SAP开源的abap-cloud-rs用纯Rust编成680KB网页包，字节码虚拟机原生快70.35倍，网页也快30.49倍。关键它开放ADT兼容的MCP服务，AI写完能真编译测试。边界很明：它只是教学沙箱，绝不能当生产用。建议把MCP接进编程助手，再拿Clean Core工具预检。"
     }
   ],
   "ai_items": [
     {
-      "tag": "行业观察",
-      "title": "Meta高管录音称AI将胜过人类",
-      "metric_highlight": "29岁高管",
-      "is_deep_dive": false,
-      "summary": "纽时曝光录音，Meta AI主管称AI更会做企业，与扎克伯格公开口径反差大。",
+      "tag": "模型安全",
+      "title": "谷歌Gemini代码遭窃引FBI介入",
+      "metric_highlight": "2款新模型",
+      "is_deep_dive": true,
+      "summary": "黑客窃取谷歌Gemini 4两款新模型代码，FBI已介入调查，被盗范围尚未确认。",
       "source": "The Verge AI",
-      "url": "https://www.theverge.com/ai-artificial-intelligence/1063402/meta-ai-alexandr-wang-recording",
+      "url": "https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi",
       "key_points": [
-        "闭门会上称AI将超越人类，甚至更擅长创办企业",
-        "与扎克伯格公开鼓励人人创业的说法明显不同"
+        "涉事为Gemini 4 Hydrogen与Carbon",
+        "金融时报称谷歌正配合FBI调查，尚未披露损失细节",
+        "社区猜测或波及模型权重，但官方尚未证实此事"
       ],
-      "impact": "头部厂商内部激进观点与对外公关存在温差，企业不能把厂商愿景直接当落地节奏。",
-      "actionable_takeaway": "甲方评估AI产品别只看高管站台口号，必须在核心审批流保留人工拍板机制。",
-      "spoken_script": "纽约时报曝光录音，Meta的29岁AI主管亚历山大·王在闭门会上直言人类太蠢，AI迟早比人更会做企业。这与扎克伯格公开谈创业的口风反差极大。企业选型别光听发布会口号，得提前划清人机拍板边界。"
+      "impact": "模型代码与权重一旦外泄将削弱商业壁垒，也警示企业AI研发环境须严控源码访问权限。",
+      "actionable_takeaway": "立即排查内部模型代码、提示词库与API密钥权限，落地最小授权并做好异常拉取审计。",
+      "article_body": "据金融时报援引知情人士消息，黑客攻击谷歌并窃取了Gemini 4 Hydrogen和Carbon相关代码，谷歌正配合FBI处置。目前被盗范围尚未确认，模型权重（决定输出的数值参数）是否外泄亦无官方定论。",
+      "spoken_script": "连谷歌都没守住大模型仓库。金融时报称FBI已介入调查谷歌遇袭案，黑客偷走了新发布的Gemini 4 Hydrogen和Carbon代码。目前到底丢了多少还没确认，网上有人猜决定输出的权重参数也可能漏了，但这还没实锤。给IT团队提个醒：立刻查一遍内部模型代码、API密钥和最小授权，把异常拉取审计补齐，别等丢了再救火。"
     },
     {
-      "tag": "算力成本",
-      "title": "2027年AI或用着便宜建着贵",
-      "metric_highlight": "2027趋势",
+      "tag": "AI算力",
+      "title": "英伟达托起的云商2027或承压",
+      "metric_highlight": "2027年",
       "is_deep_dive": false,
-      "summary": "投资人与创始人预测2027年智能调用更便宜，基础设施整合且前沿实验室定价权承压。",
-      "source": "TechCrunch AI",
-      "url": "https://techcrunch.com/2026/12/29/ai-will-get-cheaper-to-use-and-pricier-to-build-in-2027",
+      "summary": "靠英伟达扶持的新兴算力云商2027年恐承压，CoreWeave曾获其IPO救场。",
+      "source": "The Verge AI",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1063028/nvidia-neocloud-coreweave-financing",
       "key_points": [
-        "预测2027年AI调用成本下降，基建趋向整合",
-        "前沿模型实验室定价权面临压力，重塑行业竞争"
+        "英伟达参投CoreWeave、Lambda等8家云商",
+        "上市时英伟达是CoreWeave第四大客户并救场IPO"
       ],
-      "impact": "模型调用费可能走低而自建训练门槛走高，锁定单一高价闭源长约的机会成本上升。",
-      "actionable_takeaway": "签2027年AI采购合同时避免长周期锁价，技术层预留多模型可替换接口。",
-      "spoken_script": "最后看条行业研判。TechCrunch报道，投资人与创始人预测2027年AI用着更便宜、建着更贵：基建走向整合，前沿实验室定价权承压。对企业IT来说，明年签AI采购合同别锁死长约，架构上提前留好切换口子。"
+      "impact": "高度依赖单芯片巨头输血与采购的循环融资模式，在2027年可能面临续命风险。",
+      "actionable_takeaway": "采购新兴算力云时核查客户集中度与财务健康，预留多云切换与退出方案。",
+      "article_body": "专注买英伟达芯片出租算力的新兴云商，2027年恐将面临剧烈震荡。过去行业高度依赖英伟达的资本投资与大额采购托底，这一循环关系正迎来现实考验。",
+      "spoken_script": "卖铲子的英伟达，可能要抽梯子了。靠买它芯片再租算力的新兴云商，2027年日子悬。CoreWeave等至少八家都被它投过，它不仅是股东还是第四大客户，甚至救过IPO。选这类云商，记得先看财务健康度并留好退路。"
+    },
+    {
+      "tag": "安全盘点",
+      "title": "2026年成AI安全事故高发年",
+      "metric_highlight": "自4月起",
+      "is_deep_dive": false,
+      "summary": "自4月起AI安全事件几乎周周爆雷，Anthropic一款找洞模型外泄并曾因国安原因下线。",
+      "source": "The Verge AI",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1061417/ai-security-hugging-face-openai-anthropic",
+      "key_points": [
+        "4月起安全漏洞披露频发，节奏逼近每周甚至几天",
+        "Anthropic找洞模型覆盖主流系统与浏览器却遭外泄"
+      ],
+      "impact": "具备漏洞挖掘能力的强模型一旦失控，防御方响应窗口被大幅压缩。",
+      "actionable_takeaway": "把AI攻防能力纳入常态红队测试，并为高危模型接口加装独立断路器。",
+      "article_body": "2026年4月起，AI安全事故以周为节奏频频披露。Anthropic推出可挖掘主流系统与浏览器漏洞的模型，却因遭非授权使用而一度因国安顾虑短暂下线。",
+      "spoken_script": "2026堪称AI安全翻车年。四月起，事故几乎每周甚至隔几天爆一次。典型案例如Anthropic那款在主流系统和浏览器找洞的模型，竟落入未授权手里，还因国安顾虑短暂下线。红队测试别省。"
+    },
+    {
+      "tag": "AI产品",
+      "title": "谷歌砍掉Pixel发布力推AI功能",
+      "metric_highlight": "2项下线",
+      "is_deep_dive": false,
+      "summary": "Pixel 10/11明年1月底移除Camera Coach，系该系列第二项被撤AI功能。",
+      "source": "The Verge AI",
+      "url": "https://www.theverge.com/tech/1063485/google-pixel-ai-removes-camera-coach-feature",
+      "key_points": [
+        "Camera Coach将于2027年1月31日自动移除",
+        "继Daily Hub后第二项被砍，邮件未说明原因"
+      ],
+      "impact": "连原厂发布会主推的AI卖点都短命，说明终端AI功能留存远不如宣传稳定。",
+      "actionable_takeaway": "业务系统别强耦合厂商尝鲜AI功能，签合同前先问清下线与替代承诺。",
+      "article_body": "谷歌发信通知，将于2027年1月31日从Pixel 10与11相机中自动删除Camera Coach。这是继Daily Hub之后又一退场的首发AI卖点。",
+      "spoken_script": "发布会主推的AI功能，说没就没。谷歌发信通知，明年1月底自动删掉Pixel十和十一上的Camera Coach，邮件没提原因。这是继Daily Hub后第二项被砍的首发功能，做选型别全信演示。"
+    },
+    {
+      "tag": "安全标准",
+      "title": "九家巨头支持后量子密码标准",
+      "metric_highlight": "9家巨头",
+      "is_deep_dive": false,
+      "summary": "OpenAI、Oracle、微软等9家科技巨头联合支持加快采用NIST后量子密码标准。",
+      "source": "OpenAI News",
+      "url": "https://openai.com/index/joint-statement-post-quantum-cryptography",
+      "key_points": [
+        "涵盖亚马逊、苹果、谷歌、微软、甲骨文等9家企业",
+        "联署响应美国呼吁，推动加快落地NIST相关标准"
+      ],
+      "impact": "头部云与AI厂商集体站队，后续企业级加密与合规要求将向该标准靠拢。",
+      "actionable_takeaway": "提前盘点核心系统当前加密清单，关注云厂商与数据库对NIST新标准的支持进度。",
+      "article_body": "包括OpenAI、微软、甲骨文、亚马逊、谷歌、苹果等在内的九家科技企业发布联合声明，表态支持美国加快采用NIST后量子密码标准的呼吁。",
+      "spoken_script": "最后看条加密标准消息。亚马逊、苹果、谷歌、微软、甲骨文、Meta、OpenAI、Anthropic和Cloudflare九家联合发声，支持美国加快采用NIST后量子密码标准。做架构的提前盘点加密清单。"
     }
   ],
-  "daily_insight": "2027年前夜，企业AI告别比拼炫技：底座靠混合架构稳提速，智能体靠规则评测防错单，采购靠解耦防锁价。",
-  "video_hook": "不改一行CAP代码，BTP读取快了10.2倍。今天拆两条硬货：Rust混合提速怎么回滚，以及Joule智能体上线前怎么防乱改财务单据。",
-  "mid_rehook": "下半场四条快讯，有高管录音曝光，还有明年降价真相。",
-  "video_outro": "今天的底层主线很清晰：企业AI正从比谁会聊，转成拼谁控得住风险、压得下成本。不管混合提速还是智能体评测，底线都是可回滚。你们上线AI最怕哪环翻车？评论区见。",
-  "xhs_title": "不改CAP热读快10.2倍，避开重写坑",
+  "daily_insight": "一边是MCP让AI真跑ABAP代码，一边是模型失窃与算力泡沫承压，企业落地AI必须先过编译验证与安全关。",
+  "video_hook": "680KB跑起ABAP沙箱还能连AI真编译，但谷歌刚因Gemini代码失窃惊动FBI。今天深拆这两条，看清效率红利与安全底线。",
+  "mid_rehook": "安全红灯刚亮，算力金主也要变脸了，下半场四条快讯更扎心。",
+  "video_outro": "今天主线很清楚：AI进入深水区，能验证、能防漏、算清账才站得住。你们团队现在更卡在AI写ABAP爱瞎编，还是安全合规拦住上线？评论区聊聊。",
+  "xhs_title": "680KB跑ABAP沙箱！谷歌却丢代码",
   "xhs_titles": [
-    "不改CAP热读快10.2倍，避开重写坑",
-    "智能体怕错改财务单？SAP出了评测器",
-    "2027年AI用廉建贵，签长约先缓一缓"
+    "680KB跑ABAP沙箱！谷歌却丢代码",
+    "AI真能编译ABAP了？2款模型却失窃",
+    "ABAP快70倍连AI，谷歌遭FBI查"
   ],
-  "xhs_content": "年底做ERP和AI落地的同行，先别急着重写架构或签长约！拆解今天6条硬核动态👇 1️⃣ BTP保留CAP与路由，前置纯Rust热读快10.2倍、冷读3.4倍，改变量秒回滚 2️⃣ Joule Studio新增智能体评测，查中间决策链，防错改财务单据 3️⃣ SAP洽购Pigment拟2027上半年交割，SAC与IBP继续保留 4️⃣ 成功计划扩至17项AI服务，合规RISE可启用本地ECC智能体 5️⃣ Meta主管录音称AI更会做企业，反差公开口风 6️⃣ 预测2027年AI用廉建贵，定价权承压。💬 你们上线最怕哪环翻车？ #SAP开发 #SAPBTP #企业级AI #ERP实战 #Joule #IT架构",
-  "channels_caption": "不改CAP热读快10.2倍，Joule智能体防错改财务单。企业AI拼的是可控可回滚。点下方公众号看完整图文与原文信源 #SAP #企业级AI #SAPBTP #ERP实战",
-  "wechat_title": "不改CAP热读快10.2倍，Joule智能体开始防错单",
-  "wechat_summary": "从Rust提速BTP、Joule全链路评测，到SAP洽购Pigment、激活ECC智能体及2027成本研判，企业AI正转向控风险与防锁价。"
+  "xhs_content": "年底最后一天，企业级AI一边提速一边拉警报👇 ① Rust写ABAP沙箱：680KB包原生快70.35倍，开放MCP供AI真编译测试，仅限教学非生产。 ② Gemini 4代码失窃：Hydrogen与Carbon涉事，FBI已介入，范围未确认。 ③ 算力与安全双警示：英伟达投的8家云商2027恐承压；4月起AI安全周周爆雷。 ④ 谷歌明年1月底移除Camera Coach；9家巨头支持NIST后量子密码标准。 你们更卡在AI写代码瞎编，还是安全合规拦上线？评论区聊💡 #SAP #ABAP #BTP #企业AI #AI安全 #云计算",
+  "channels_caption": "680KB跑起ABAP沙箱还能连MCP真编译，谷歌Gemini却因代码失窃惊动FBI。点下方公众号卡片看完整深度拆解与原文清单。#SAP #ABAP #企业AI #网络安全",
+  "wechat_title": "ABAP接MCP让AI真编译，谷歌模型失窃给企业敲警钟",
+  "wechat_summary": "SAP开源Rust版ABAP沙箱并开放MCP验证，谷歌Gemini失窃引FBI介入、算力云与终端AI同步承压，企业落地须守住验证与安全双关。"
 }

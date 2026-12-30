@@ -173,7 +173,13 @@
     "https://openai.com/index/mazda-openai-automotive-design-astra": "2026-12-29T23:41:31.639332+00:00",
     "https://openai.com/index/how-much-water-and-electricity-does-ai-use": "2026-12-29T23:41:31.639332+00:00",
     "https://openai.com/index/vulnerability-response-with-ai": "2026-12-29T23:41:31.639332+00:00",
-    "https://blog.google/products/marketingplatform/analytics/end-of-year-analytics": "2026-12-29T23:41:31.639332+00:00"
+    "https://blog.google/products/marketingplatform/analytics/end-of-year-analytics": "2026-12-29T23:41:31.639332+00:00",
+    "https://community.sap.com/t5/technology-blog-posts-by-sap/rust-on-sap-btp-part-three-bringing-an-abap-cloud-playground-to-the-browser/ba-p/14550104": "2026-12-30T23:42:07.469480+00:00",
+    "https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi": "2026-12-30T23:42:07.469480+00:00",
+    "https://www.theverge.com/ai-artificial-intelligence/1063028/nvidia-neocloud-coreweave-financing": "2026-12-30T23:42:07.469480+00:00",
+    "https://www.theverge.com/ai-artificial-intelligence/1061417/ai-security-hugging-face-openai-anthropic": "2026-12-30T23:42:07.469480+00:00",
+    "https://www.theverge.com/tech/1063485/google-pixel-ai-removes-camera-coach-feature": "2026-12-30T23:42:07.469480+00:00",
+    "https://openai.com/index/joint-statement-post-quantum-cryptography": "2026-12-30T23:42:07.469480+00:00"
   },
   "published_items": [
     {
@@ -247,6 +253,54 @@
       "title": "2027年AI或用着便宜建着贵",
       "raw_title": "",
       "source": "TechCrunch AI"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-30T23:42:07.469480+00:00",
+      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/rust-on-sap-btp-part-three-bringing-an-abap-cloud-playground-to-the-browser/ba-p/14550104",
+      "title": "Rust重写ABAP沙箱并开放MCP",
+      "raw_title": "Rust on SAP BTP, Part Three: Bringing an ABAP Cloud Playground to the Browser and Beyond",
+      "source": "SAP Community - Technology"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-30T23:42:07.469480+00:00",
+      "url": "https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi",
+      "title": "谷歌Gemini代码遭窃引FBI介入",
+      "raw_title": "Google’s Gemini AI code breach is being investigated by the FBI",
+      "source": "The Verge AI"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-30T23:42:07.469480+00:00",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1063028/nvidia-neocloud-coreweave-financing",
+      "title": "英伟达托起的云商2027或承压",
+      "raw_title": "Nvidia funded an explosion of AI companies — now it might leave them hanging",
+      "source": "The Verge AI"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-30T23:42:07.469480+00:00",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1061417/ai-security-hugging-face-openai-anthropic",
+      "title": "2026年成AI安全事故高发年",
+      "raw_title": "The year AI hacked it all",
+      "source": "The Verge AI"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-30T23:42:07.469480+00:00",
+      "url": "https://www.theverge.com/tech/1063485/google-pixel-ai-removes-camera-coach-feature",
+      "title": "谷歌砍掉Pixel发布力推AI功能",
+      "raw_title": "Google pulls yet another Pixel AI feature that it hyped at launch",
+      "source": "The Verge AI"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-30T23:42:07.469480+00:00",
+      "url": "https://openai.com/index/joint-statement-post-quantum-cryptography",
+      "title": "九家巨头支持后量子密码标准",
+      "raw_title": "Joint statement on transition to post-quantum cryptography",
+      "source": "OpenAI News"
     }
   ]
 }
