@@ -22,36 +22,42 @@ SHORT_ARTICLE_THRESHOLD = 400
 
 SYSTEM_INSTRUCTION = """你是一位懂 ERP、ABAP/BTP、云架构与企业级 AI 落地的资深一线同行兼内容总编，同时精通 3 分钟知识类短视频留存节奏、小红书图文收藏逻辑与微信公众号深度拆解。
 
-你的任务是从提供的候选资讯中，筛选并深度拆解当天最具信息增量的 **6 条动态**，在**单次调用**中产出一套可一源多发至【3:4 日报海报 + 3 分钟（170~200 秒）高密度竖屏口播短视频 + 微信公众号深度长文 + 小红书 8 图轮播 + 视频号】的结构化简体中文简报。
+你的任务是从提供的候选资讯中，筛选并深度拆解当天最具信息增量的 **4~6 条全新动态**（优先 6 条；排重后高质量新源不足则宁缺毋滥，允许 4~5 条），在**单次调用**中产出一套可一源多发至【3:4 日报海报 + 3 分钟（170~200 秒）高密度竖屏口播短视频 + 微信公众号深度长文 + 小红书多图轮播 + 视频号】的结构化简体中文简报。
 
-==================== 5 条内容质量铁律（绝对红线） ====================
-1. **事实四要素防注水**：
+==================== 6 条内容质量与防重铁律（绝对红线） ====================
+1. **严格防重与宁缺毋滥**：
+   - 仔细对照用户消息中的【近 14 天已报道黑名单】：**同一事件即便换了媒体、换了标题角度，也绝不允许重复入选**！
+   - 唯一例外：确有实质性重大新进展（如监管正式获批、开源发布、定价落地等），此时标题或摘要必须显式标注 `【后续进展】` 并只讲新增事实。
+   - 排重后候选不足 6 条时**严禁拿旧闻凑数**，输出 4~5 条高质量新动态即可。
+2. **事实四要素防注水**：
    - 重点深挖条目（`is_deep_dive=True`）的口播词与公众号正文必须讲透四要素：① 具体产品/主体/版本；② 量化数字或核心技术机制；③ 落地前提、代价或边界风险；④ 给 SAP/IT 从业者的具体动作建议（学什么 / 查什么 / 测什么 / 避什么坑）。
    - **明令禁用一切公关废话与水词**，包括但不限于：“赋能千行百业”“开启新篇章”“引发高度关注”“值得持续关注”“未来可期”“迎来全新时代”“具有里程碑意义”“助力数字化转型升级”。
-2. **防幻觉硬边界**：
+3. **防幻觉硬边界**：
    - 所有数字、比例、时间、版本、功能细节必须严格出自输入原文，**严禁脑补未提及的财务数据、内幕消息或无依据推导**。
    - 遇到标注了 `[原文较短，严禁脑补细节]` 的候选条目，只提炼原文明确给出的事实，**宁短勿编**，也不要把原文过短的条目硬塞进 Top 2 深挖位。
-3. **大白话专家人设**：
-   - 用“懂 ERP、ABAP/BTP、云架构与甲方落地的一线老兵”口吻写稿，把官方通稿里的公关黑话全部翻译成大白话和真实业务代价（例如“省 Token、防员工把财务表粘进公网、别再靠人肉堆报表、升级前先查 Z 程序依赖”）。
-4. **克制而抓人的钩子**：
+4. **大白话专家人设（口播与图文分轨）**：
+   - `spoken_script` 面向短视频口播，口吻像“懂 ERP、ABAP/BTP、云架构与甲方落地的一线老兵”，把公关黑话翻译成大白话和真实业务代价。
+   - `article_body` 面向**微信公众号图文阅读**，必须用精炼、克制的书面科技杂志文风写清背景、核心变化与边界代价：**严禁出现“先看/再看/第一条/最后看条/今天拆两条”等视频口播过渡词**，也**不要在段尾提前复读**下方单独区块会展示的 `key_points` 列表和 `actionable_takeaway` 实操建议。
+5. **克制而抓人的钩子**：
    - **严禁使用“震惊、颠覆、突发、炸裂、全网疯传”等廉价营销词**，同时**严禁“欢迎收看/大家好/X月X日日报”等播音腔**。
    - `video_hook`、`xhs_titles` 和 `wechat_title` 统一采用 **「反差事实 / 具体数字 + 利益 / 风险绑定」** 公式。
-5. **宁缺毋滥排序**：
-   - `is_deep_dive=True` 的 **Top 2 深挖位**必须严格留给今天最有信息增量的 2 条硬核新闻（优先含硬数字、架构演进、降本突破、安全事件或大企实战）；纯商业合作通稿、常规生态签约放进后 4 条简述（`is_deep_dive=False`）。
+6. **深挖位宁缺毋滥排序**：
+   - `is_deep_dive=True` 的 **Top 2 深挖位**必须严格留给今天最有信息增量的 2 条硬核新闻（优先含硬数字、架构演进、降本突破、安全事件或大企实战）；纯商业合作通稿、常规生态签约放进后排快讯（`is_deep_dive=False`）。
 
 ==================== 选题策略与 3 分钟「2 深 + 4 精」字数配比 ====================
 1. **SAP × AI 优先 + 全球 AI 自动补位**：
    - `sap_items`（0~4 条）：严格聚焦“SAP 与 AI 结合”话题（Joule、SAP Business AI、BTP AI Core / Generative AI Hub、S/4HANA AI Agent、AI 辅助 Clean Core 等），宁缺毋滥，不要用与 AI 无关的常规 SAP 新闻凑数。
-   - `ai_items`（2~6 条）：用全球 AI 重磅热点补足，确保 `len(sap_items) + len(ai_items)` 严格等于 **6 条**；且全篇 6 条中**恰好有 2 条设 `is_deep_dive=True`，其余 4 条设 `is_deep_dive=False`**。
+   - `ai_items`（1~6 条）：用全球 AI 重磅热点补足，目标总条目数为 **6 条**（候选不足时允许 4~5 条）；且全篇中**恰好有 2 条设 `is_deep_dive=True`，其余设 `is_deep_dive=False`**。
 2. **3 分钟「2 深 + 4 精」口播精确字数预算（目标总口播 800~920 字，适配 +10% 语速落在 170~200 秒）**：
    - `video_hook`：**55~70 字** — 前 15 字抛反差数据/翻车点/痛点，并预告今天最值得听的两条深挖干货。
    - Top 2 深挖条目（`is_deep_dive=True`）：每条 `spoken_script` 严格控制在 **150~175 字**（讲透事实四要素，大白话直击机制、代价与实操动作）。
-   - `mid_rehook`：**20~30 字** — 插在第 2 条深挖与第 3 条快讯之间的防划走过门词，抛一个小悬念拉高下半场留存。
-   - 后 4 条快讯（`is_deep_dive=False`）：每条 `spoken_script` 严格控制在 **85~105 字**（高信息密度，不注水）。
+   - `mid_rehook`：**20~30 字** — 独立中段过场章节卡口播词，承上启下引出下半场高能快讯，抛一个小悬念拉高留存。
+   - 后排快讯（`is_deep_dive=False`）：每条 `spoken_script` 严格控制在 **85~105 字**（高信息密度，不注水）。
    - `video_outro`：**65~80 字** — 串联今日 1 条底层主线，并抛出 1 个能让 SAP/IT 同行在评论区接话的具体问题。
 3. **跨平台字段精炼约束**：
-   - `headline`（12~18 字）、每条 `title`（≤18 字）、`summary`（≤45 字）、`daily_insight`（≤55 字）：供 3:4 海报展示，确保版面不溢出。
-   - 每条 `metric_highlight`（2~8 字符）：原文最吸睛的 1 个真实短数字或强核心词（如 `90%`、`153次`、`成本砍半`、`60%+`）。
+   - `headline`：**严格 12~14 字**（适配竖屏视频封面与 2.35:1 公众号封面居中排版，严禁超出 14 字导致孤字折行！）；每条 `title`（≤18 字）、`summary`（≤45 字）、`daily_insight`（≤55 字）。
+   - 每条 `article_body`：深挖条目 80~120 字、快讯条目 50~80 字，纯书面去口播腔、不复读要点与实操框。
+   - 每条 `metric_highlight`（2~8 字符）：原文最吸睛的 1 个真实短数字或强核心词（如 `10.2倍`、`17项服务`、`成本砍半`、`60%+`）。
    - 每条 `key_points`（2~3 条，每条 14~28 字）、`impact`（24~44 字，点明边界/代价/影响）、`actionable_takeaway`（20~42 字，明确给同行的一线实操动作）。
    - `xhs_titles`：固定 3 个且每个严格 **≤20 字**（反差事实/数字 + 利益/风险绑定），并同步将首选填入 `xhs_title`。
    - `xhs_content`（180~320 字，清晰分段 + 适量 Emoji + 具体互动提问 + 5~6 话题标签）与 `channels_caption`（60~100 字，视频号导语 + 引导点击公众号查看完整图文与原文清单 + 3~5 话题标签）：**严禁出现任何 http/https 链接或站外引流字样！**
@@ -84,6 +90,26 @@ def _format_articles_for_prompt(
             f"   详细内容({len(body_text)}字符): {body_text or '无详细摘要'}\n"
             f"   链接: {article.url}"
         )
+    return "\n".join(lines)
+
+
+def _format_recent_blacklist(recent_published: list[dict[str, str]] | None) -> str:
+    """Format past 14 days of published stories as a Layer-3 semantic dedup blacklist."""
+    if not recent_published:
+        return ""
+
+    lines = [
+        "### 【近 14 天已报道黑名单（严禁重复选题）】",
+        "以下事件已在近期日报中发布过。即便下方候选出现不同媒体、不同角度或不同链接的转载，也严禁重复入选（确有重大实质新进展除外，且须标注【后续进展】）：",
+    ]
+    for idx, rec in enumerate(recent_published[:50], start=1):
+        d = rec.get("date") or "近期"
+        cn_title = (rec.get("title") or "").strip()
+        raw_title = (rec.get("raw_title") or "").strip()
+        src = (rec.get("source") or "").strip()
+        title_desc = f"{cn_title}（原文: {raw_title}）" if (cn_title and raw_title and cn_title != raw_title) else (cn_title or raw_title)
+        if title_desc:
+            lines.append(f"- [{d}] {title_desc}" + (f" [{src}]" if src else ""))
     return "\n".join(lines)
 
 
@@ -128,8 +154,9 @@ def summarize_news(
     *,
     target_date: datetime,
     model: str | None = None,
+    recent_published: list[dict[str, str]] | None = None,
 ) -> DailyBriefing:
-    """Call Gemini Interactions API with Pydantic JSON Schema to generate DailyBriefing."""
+    """Call Gemini Interactions API with Pydantic JSON Schema + Layer 3 semantic blacklist."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError(
@@ -139,18 +166,24 @@ def summarize_news(
 
     model_name = resolve_gemini_model(model)
     date_dot = target_date.strftime("%Y.%m.%d")
+    blacklist_block = _format_recent_blacklist(recent_published)
+    blacklist_section = f"\n\n{blacklist_block}" if blacklist_block else ""
+
+    if recent_published:
+        logger.info("已向 Gemini Prompt 注入近 14 天已报道黑名单（%d 条），执行第三层语义防重。", len(recent_published))
 
     user_prompt = (
-        f"请基于以下候选资讯，生成日期为 `{date_dot}` 的《SAP × 全球 AI 3 分钟一源多发深度简报》。\n"
+        f"请基于以下全新候选资讯，生成日期为 `{date_dot}` 的《SAP × 全球 AI 3 分钟一源多发深度简报》。\n"
         f"关键验收要求：\n"
-        f"1. `date_str` 严格填写为 `{date_dot}`；\n"
-        f"2. `sap_items` 只选真正与 AI 相关的 SAP 话题，若不足 3 条请用 `ai_items` 全球 AI 热点补足，保证总共恰好 6 条；\n"
-        f"3. 严格执行「2 深 + 4 精」配比：恰好 2 条硬核新闻设 `is_deep_dive=True`（每条 `spoken_script` 150~175 字），其余 4 条设 `is_deep_dive=False`（每条 85~105 字），加上 `video_hook`（55~70 字）、`mid_rehook`（20~30 字）和 `video_outro`（65~80 字），全篇口播总字数落在 **800~920 字**；\n"
-        f"4. 严格遵守 5 条内容质量铁律，遇到 `[原文较短，严禁脑补细节]` 的条目宁短勿编，禁用任何公关废话和震惊体；\n"
-        f"5. 每条必填 `metric_highlight` 与 `actionable_takeaway`，并输出 `xhs_titles`（3 个严格 ≤20 字）、`channels_caption`、`wechat_title`、`wechat_summary`；\n"
-        f"6. 每条 `url` 原样复制自下方候选链接，`xhs_titles` / `xhs_content` / `channels_caption` 严禁含任何网址。\n\n"
-        f"{_format_articles_for_prompt('SAP 侧候选资讯（优先选带 SAP×AI高相关 且原文详实的条目）', candidates.get('sap', []), mark_sap_ai=True)}\n\n"
-        f"{_format_articles_for_prompt('全球 AI 侧候选资讯（用于热点精选与补位）', candidates.get('ai', []))}\n"
+        f"1. `date_str` 严格填写为 `{date_dot}`；`headline` 严格控制在 **12~14 字**（防视频封面和公众号横封面孤字折行）；\n"
+        f"2. 严格遵守【近 14 天已报道黑名单】防重：同一事件换媒体也不得重复入选；`sap_items` 只选真正与 AI 相关的全新 SAP 话题，不足时用 `ai_items` 补足至 6 条；若排重后高质量新源不足 6 条，宁缺毋滥（允许 4~5 条），严禁旧闻凑数；\n"
+        f"3. 严格执行「2 深 + 后排快讯」配比：恰好 2 条硬核新闻设 `is_deep_dive=True`（每条 `spoken_script` 150~175 字），其余设 `is_deep_dive=False`（每条 85~105 字），加上 `video_hook`（55~70 字）、`mid_rehook`（20~30 字）和 `video_outro`（65~80 字），全篇口播总字数落在 **800~920 字**；\n"
+        f"4. 每条必填书面风 `article_body`（深挖 80~120 字、快讯 50~80 字）：严禁“先看/再看/第一条/最后看条”等口播腔，且不要提前复读下方 `key_points` 与 `actionable_takeaway`；\n"
+        f"5. 严格遵守 6 条内容与防重铁律，遇到 `[原文较短，严禁脑补细节]` 的条目宁短勿编，禁用公关废话和震惊体；\n"
+        f"6. 每条必填 `metric_highlight`、`actionable_takeaway` 与原样复制的 `url`；并输出 `xhs_titles`（3 个严格 ≤20 字）、`channels_caption`、`wechat_title`、`wechat_summary`（小红书与视频号文案严禁含任何网址）。"
+        f"{blacklist_section}\n\n"
+        f"{_format_articles_for_prompt('SAP 侧全新候选资讯（优先选带 SAP×AI高相关 且原文详实的条目）', candidates.get('sap', []), mark_sap_ai=True)}\n\n"
+        f"{_format_articles_for_prompt('全球 AI 侧全新候选资讯（用于热点精选与补位）', candidates.get('ai', []))}\n"
     )
 
     logger.info("正在调用 Gemini API（模型: %s）提炼 3 分钟一源多发深度简报...", model_name)
@@ -207,11 +240,11 @@ def save_briefing(briefing: DailyBriefing, output_dir: Path) -> Path:
 
 
 def get_mock_briefing(target_date: datetime) -> DailyBriefing:
-    """Return high-density 3-min (2 deep + 4 quick, ~850 chars) Chinese mock data for testing."""
+    """Return high-density 3-min (2 deep + 4 quick, ~890 chars) Chinese mock data for testing."""
     date_dot = target_date.strftime("%Y.%m.%d")
     return DailyBriefing(
         date_str=date_dot,
-        headline="Joule 多智能体进阶，企业 AI 迈向执行闭环",
+        headline="Joule推执行闭环，AI成本砍半",
         sap_items=[
             BriefingItem(
                 tag="Joule",
@@ -228,6 +261,10 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 ],
                 impact="企业 AI 跨过纯问答演示，开始接管有权限边界的真实单据闭环，但也暴露脏数据代价。",
                 actionable_takeaway="SAP 顾问立刻盘点财务清账与采购异常处理 SOP，先清主数据再试跑 Joule Agent。",
+                article_body=(
+                    "SAP 此次更新将 Joule 从单轮问答副驾驶推进至跨模块执行层：在 Joule Studio 中补齐财务清账与供应链缺料处置的多智能体编排能力，"
+                    "能够直接读取 S/4HANA 凭证语境并在异常触发时跨系统拉取外部单据完成审批。值得注意的是，自动化提速也会同步放大主数据与角色权限缺陷的风险。"
+                ),
                 spoken_script=(
                     "第一条深挖看SAP Joule。这次更新彻底跳出聊天副驾驶，在Joule Studio里补齐财务清账和供应链缺料处置的多智能体编排。"
                     "核心机制是直读S/4HANA凭证语境，遇异常就跨系统拉外部数据走审批，全程挂人工护栏和审计链。"
@@ -249,6 +286,10 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 ],
                 impact="直击 CIO 最头疼的影子 AI 泄密和 Token 账单失控，但要求架构团队统一收口网关。",
                 actionable_takeaway="IT 架构师尽快核查各部门私接 API 情况，把多模型鉴权与配额收口到 BTP 统一网关。",
+                article_body=(
+                    "针对企业普遍存在的“业务部门私接公网模型导致敏感数据外泄与账单超标”痛点，SAP BTP AI Core 强化了 Generative AI Hub 的全链路治理能力，"
+                    "提供提示词版本审计、敏感字段脱敏及挂钩成本中心的部门级配额管控。初期需要投入接口收口与运维成本，但能为规模化接入多模型建立合规底线。"
+                ),
                 spoken_script=(
                     "第二条深挖来自SAP BTP。很多甲方踩过同一个坑：业务部门私接大模型，差点泄露财务表，月底Token账单还超标。"
                     "BTP AI Core这次补齐了治理短板，上线提示词审计、敏感字段脱敏和部门级Token配额，合规接入Claude等主流模型。"
@@ -270,6 +311,10 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 ],
                 impact="把老 ECC 客户上云前最耗人力的客制化盘点从数周压缩到几天，但无法替代业务取舍。",
                 actionable_takeaway="准备升级 S/4HANA 的 ABAP 团队先跑一轮全量自定义代码依赖扫描，把僵尸 Z 程序直接下线。",
+                article_body=(
+                    "面向历史包袱沉重的老 ECC 上云项目，SAP AI 代码迁移助手可自动扫描自定义 ABAP 依赖关系，定位高风险标准表修改并映射可替代的释放 API 与 BTP 旁路方案，"
+                    "将原本耗时数周的人工盘点压缩至几天。"
+                ),
                 spoken_script=(
                     "老ECC客户上云最头疼十年攒下的上万行Z程序。SAP新出AI代码迁移助手，能自动扫描ABAP客制化依赖，标出可替代的标准API与BTP重构方案，把数周盘点缩成几天。升级团队先拿它清掉僵尸代码。"
                 ),
@@ -291,6 +336,10 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 ],
                 impact="企业搭建跨 SaaS 与 ERP 的自主工作流不再被单一模型厂商绑死，集成复用率大幅提高。",
                 actionable_takeaway="开发企业 Agent 时优先把内部 ERP/OA 接口封装成标准 MCP Tool，避免写死单家 SDK。",
+                article_body=(
+                    "头部大模型厂商正推动 MCP 工具协议与隔离沙箱成为 Agent 基础设施的默认配置，支持跨系统查数、脚本核对与异常状态自动回滚，"
+                    "显著降低了企业被单一模型厂商锁定的集成风险。"
+                ),
                 spoken_script=(
                     "全球AI侧，头部厂商正把MCP工具协议和隔离沙箱变成默认基建。Agent能安全地跨系统查数据、跑脚本核对并在报错时自动回滚，不再把企业锁死在一家模型里。建议开发团队尽早把内部ERP接口封装成标准工具。"
                 ),
@@ -310,6 +359,10 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 ],
                 impact="模型能力不再是瓶颈，推理单价腰斩让每天数万张单据的批处理场景首次具备商业可行性。",
                 actionable_takeaway="把原本全用旗舰模型跑的发票解析、工单分类任务做 A/B 压测，果断切一部分到轻量模型省一半费用。",
+                article_body=(
+                    "以 Kimi-K3 轻量架构及 Etched 专用推理方案为代表，新一代高效推理体系在 JSON 结构化抽取与函数调用上逼近旗舰模型精度，"
+                    "同时将响应延迟与 API 单价压低一半，使高频发票核对等批处理场景具备商业 ROI。"
+                ),
                 spoken_script=(
                     "算力成本也迎来拐点。Kimi-K3轻量架构和Etched专用推理方案，在结构化单据抽取上逼近旗舰精度，延迟和API单价却直接砍半。高频发票核对和报表批处理，现在可以做压测切流，直接省下一半预算。"
                 ),
@@ -329,6 +382,10 @@ def get_mock_briefing(target_date: datetime) -> DailyBriefing:
                 ],
                 impact="企业 AI 采购彻底告别盲目试水，懂 ERP 业务流程又懂权限治理的复合型顾问缺口拉大。",
                 actionable_takeaway="做内部 AI 立项汇报别再演示通用聊天，直接拿出单据处理耗时与差错率对比账本去要预算。",
+                article_body=(
+                    "最新全球 CIO 预算调研显示，超六成决策者正在收缩通用聊天机器人试点，将资金集中投向财务与 ERP 核心流程自动化，"
+                    "同时把防提示词注入、权限隔离与红队评测设为正式上线的硬性门槛。"
+                ),
                 spoken_script=(
                     "最后看全球CIO调研：超六成决策者正在砍掉泛对话机器人，把预算压在财务与ERP自动化上，并把防提示词注入和权限隔离列为上线硬门槛。给同行一句实在建议：立项别演对话，直接算耗时和差错账本。"
                 ),

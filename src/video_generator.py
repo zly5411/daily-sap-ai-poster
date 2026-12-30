@@ -16,7 +16,7 @@ import re
 import shutil
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
@@ -27,7 +27,12 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from playwright.sync_api import sync_playwright
 
 from src.models import BriefingItem, DailyBriefing
-from src.renderer import WEEKDAY_CN, check_cjk_fonts, compute_issue_number
+from src.renderer import (
+    WEEKDAY_CN,
+    _extract_closing_question,
+    check_cjk_fonts,
+    compute_issue_number,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +64,13 @@ STAGE_XFADE_SEC = 0.35
 VALID_VIDEO_MODES = ("short", "deep")
 
 DEFAULT_TTS_TEST_SENTENCE = (
-    "用SAP BTP和ABAP重构ERP，接入Joule、Claude、Etched与Kimi-K3。"
+    "先看sap-btp-rs与HANA和CAP，2611版接入Joule、SAC、Claude与亚历山大·王：主线很清晰。"
+)
+
+_CN_DIGIT_MAP = str.maketrans("0123456789", "零一二三四五六七八九")
+_VERSION_4DIGIT_RE = re.compile(
+    r"(?<!\d)(?!19\d\d|20\d\d)(\d{4})(?=\s*(?:版本|版|更新|release))",
+    flags=re.IGNORECASE,
 )
 
 
@@ -67,7 +78,7 @@ DEFAULT_TTS_TEST_SENTENCE = (
 class VideoSlide:
     """Single storyboard slide and its narration script."""
 
-    kind: str  # "intro" | "sap" | "ai" | "outro"
+    kind: str  # "intro" | "mid_break" | "sap" | "ai" | "outro"
     theme_class: str
     narration: str
     label: str = ""
@@ -77,6 +88,8 @@ class VideoSlide:
     item_num: str = ""
     source_domain: str = ""
     item: BriefingItem | None = None
+    preview_items: list[tuple[str, BriefingItem]] = field(default_factory=list)
+    closing_question: str = ""
 
 
 def load_pronunciation_map(map_path: Path | None = None) -> dict[str, str]:
@@ -95,23 +108,37 @@ def load_pronunciation_map(map_path: Path | None = None) -> dict[str, str]:
 
 
 def apply_pronunciation_map(text: str, mapping: dict[str, str]) -> str:
-    """Apply TTS pronunciation overrides using ASCII alphanumeric boundary assertions.
+    """Normalize TTS-only narration text: version numbers, interpuncts, SAP/AI terms, and colon pauses.
 
     IMPORTANT: Never uses `\\b` because Python treats CJK characters as `\\w`, which would
-    break mixed CJK+ASCII text like "使用SAP" or "和ABAP重构ERP". Uses single-pass
-    longest-key-first matching so replacements never recursively re-match.
+    break mixed CJK+ASCII text like "使用SAP" or "扛住HANA大文件流". Uses single-pass
+    longest-key-first matching with ASCII negative lookaround assertions.
     """
-    if not text or not mapping:
+    if not text:
         return text
 
-    sorted_keys = sorted(mapping.keys(), key=len, reverse=True)
-    lookup = {k.lower(): mapping[k] for k in sorted_keys}
-    alternation = "|".join(re.escape(k) for k in sorted_keys)
-    pattern = re.compile(
-        rf"(?<![A-Za-z0-9])(?:{alternation})(?![A-Za-z0-9])",
-        flags=re.IGNORECASE,
-    )
-    return pattern.sub(lambda m: lookup[m.group(0).lower()], text)
+    # 1. Convert non-year 4-digit version numbers (e.g. 2611版 / 2508版) to digit-by-digit Chinese
+    result = _VERSION_4DIGIT_RE.sub(lambda m: m.group(1).translate(_CN_DIGIT_MAP), text)
+
+    # 2. Smooth foreign-name interpuncts (e.g. 亚历山大·王 -> 亚历山大 王) for natural TTS phrasing
+    result = re.sub(r"(?<=[\u4e00-\u9fffA-Za-z])[·•・](?=[\u4e00-\u9fffA-Za-z])", " ", result)
+
+    # 3. Apply longest-key-first pronunciation dictionary overrides with ASCII boundaries
+    if mapping:
+        sorted_keys = sorted(mapping.keys(), key=len, reverse=True)
+        lookup = {k.lower(): mapping[k] for k in sorted_keys}
+        alternation = "|".join(re.escape(k) for k in sorted_keys)
+        pattern = re.compile(
+            rf"(?<![A-Za-z0-9])(?:{alternation})(?![A-Za-z0-9])",
+            flags=re.IGNORECASE,
+        )
+        result = pattern.sub(lambda m: lookup[m.group(0).lower()], result)
+
+    # 4. Ensure natural breath pauses after colons/semicolons (skip ratios/times like 2.35:1 or 10:30)
+    result = re.sub(r"[：；]", "，", result)
+    result = re.sub(r"(?<!\d)[:;](?!\d)", "，", result)
+    result = re.sub(r"，{2,}", "，", result)
+    return result
 
 
 def _extract_domain(url: str) -> str:
@@ -187,11 +214,20 @@ def _build_short_outro_narration(briefing: DailyBriefing) -> str:
 
 
 def _build_slides(briefing: DailyBriefing, *, video_mode: str = "deep") -> list[VideoSlide]:
-    """Build ordered 9:16 storyboard slides for `deep` (~3 min) or `short` (~90s) mode."""
+    """Build ordered 9:16 storyboard slides: Intro -> Deep Dives -> Mid-Break Card -> Quick Stories -> Outro."""
     mode = video_mode if video_mode in VALID_VIDEO_MODES else "deep"
     slides: list[VideoSlide] = []
 
-    # Go straight into the hook with zero "欢迎收看/X月X日日报" announcer preamble
+    tagged_items: list[tuple[str, BriefingItem]] = [
+        ("sap", item) for item in briefing.sap_items
+    ] + [
+        ("ai", item) for item in briefing.ai_items
+    ]
+    deep_pairs = [pair for pair in tagged_items if pair[1].is_deep_dive]
+    quick_pairs = [pair for pair in tagged_items if not pair[1].is_deep_dive]
+    ordered_items = deep_pairs + quick_pairs
+
+    # 1. Cover / Intro slide (shows metric/keyword preview cards instead of duplicating hook prose)
     intro_narration = (briefing.video_hook or briefing.headline).strip()
     slides.append(
         VideoSlide(
@@ -199,25 +235,32 @@ def _build_slides(briefing: DailyBriefing, *, video_mode: str = "deep") -> list[
             theme_class="intro dark",
             narration=intro_narration,
             label="Hook开场",
+            preview_items=ordered_items[:3],
         )
     )
-
-    tagged_items: list[tuple[str, BriefingItem]] = [
-        ("sap", item) for item in briefing.sap_items
-    ] + [
-        ("ai", item) for item in briefing.ai_items
-    ]
-    # Order Top 2 deep dives first, followed by the remaining quick items
-    ordered_items = [pair for pair in tagged_items if pair[1].is_deep_dive] + [
-        pair for pair in tagged_items if not pair[1].is_deep_dive
-    ]
 
     mid_rehook = (briefing.mid_rehook or "").strip()
     ai_section_code = "02" if briefing.sap_items else "01"
     sap_counter = 0
     ai_counter = 0
+    deep_count = len(deep_pairs)
+    mid_inserted = False
 
     for global_idx, (cat, item) in enumerate(ordered_items, start=1):
+        # 2. Insert dedicated Mid-Break Chapter Interstitial Slide before the first quick story
+        if not mid_inserted and deep_count > 0 and global_idx == deep_count + 1 and mid_rehook and quick_pairs:
+            slides.append(
+                VideoSlide(
+                    kind="mid_break",
+                    theme_class="mid-break dark",
+                    narration=mid_rehook,
+                    label="中段过场",
+                    section_title=f"下半场 · {len(quick_pairs)} 条高能快讯",
+                    preview_items=quick_pairs,
+                )
+            )
+            mid_inserted = True
+
         if mode == "short":
             narration = _build_short_item_narration(item, global_idx)
         else:
@@ -225,10 +268,6 @@ def _build_slides(briefing: DailyBriefing, *, video_mode: str = "deep") -> list[
             if item.impact:
                 fallback_parts.append(item.impact)
             narration = item.spoken_script.strip() or "。".join(p.strip("。") for p in fallback_parts if p)
-
-        # Insert mid_rehook right between the 2nd deep dive and the 3rd story
-        if global_idx == 3 and mid_rehook:
-            narration = f"{_ensure_end_punct(mid_rehook)}{narration}"
 
         if cat == "sap":
             sap_counter += 1
@@ -274,6 +313,7 @@ def _build_slides(briefing: DailyBriefing, *, video_mode: str = "deep") -> list[
             theme_class="outro dark",
             narration=outro_narration,
             label="Outro收尾",
+            closing_question=_extract_closing_question(briefing),
         )
     )
 
@@ -477,9 +517,25 @@ def _visual_len(text: str) -> float:
     return sum(0.55 if ch.isascii() else 1.0 for ch in text)
 
 
+_ATOMIC_ZH_TERMS = (
+    "多智能体|智能体|大模型|财务单据|供应链|主数据|提示词|闭门会|发布会|评论区|"
+    "上线前|上线后|发布前|发布后|升级前|升级后|迁移前|迁移后|上半年|下半年|"
+    "工作流|性价比|准确率|签长约|副驾驶|审批链|成本中心|托管版|预编译|环境变量|"
+    "怎么防|怎么回滚|为什么|是什么"
+)
+_SUBTITLE_TOKEN_RE = re.compile(
+    rf"[\u4e00-\u9fffA-Za-z0-9]+(?:[·•・][\u4e00-\u9fffA-Za-z0-9]+)+"  # Foreign names like 亚历山大·王
+    rf"|(?:{_ATOMIC_ZH_TERMS})"                                        # High-frequency domain compounds
+    rf"|[A-Za-z0-9][A-Za-z0-9/._+-]*\s*"                               # ASCII words / decimals / sap-btp-rs
+    rf"|\s+|."
+)
+_NO_BREAK_BEFORE_CHARS = frozenset("·•・前后中内上下里外的了着过们版率倍亿万次项家人者化性度等吗呢吧啊呀》」』”’）)")
+_CLAUSE_SPLIT_RE = re.compile(r"(?<=[。！？；，、：:,!?;])|(?<!\d)\.(?!\d)")
+
+
 def _tokenize_word_safe(text: str) -> list[str]:
-    """Tokenize mixed CJK/ASCII text so alphanumeric words are never split mid-token."""
-    return re.findall(r"[A-Za-z0-9][A-Za-z0-9/._+-]*\s*|\s+|.", text)
+    """Tokenize mixed CJK/ASCII text so foreign names (亚历山大·王), ASCII tokens, and short compounds never split."""
+    return _SUBTITLE_TOKEN_RE.findall(text)
 
 
 def _is_orphan_tail(chunk: str) -> bool:
@@ -495,7 +551,7 @@ def _is_orphan_tail(chunk: str) -> bool:
 
 
 def _bisect_cleanly(text: str) -> tuple[str, str]:
-    """Evenly split text into two balanced word-safe halves, preferring punctuation near midpoint."""
+    """Evenly split text into two balanced word-safe halves, never breaking before `·` or trailing particles."""
     tokens = _tokenize_word_safe(text)
     if len(tokens) <= 1:
         return text.strip(), ""
@@ -518,10 +574,15 @@ def _bisect_cleanly(text: str) -> tuple[str, str]:
         score = abs(cum - half)
         # Prefer natural punctuation or space boundary near midpoint
         prev_tok = tokens[idx - 1].strip()
+        next_tok = tokens[idx].lstrip()
         if prev_tok in ("，", "、", "；", "：", ",", ";", ":"):
             score -= 2.2
         elif tokens[idx - 1].endswith(" "):
             score -= 0.4
+
+        # Strongly forbid starting right half with interpunct `·` or inseparable Chinese suffix/particle
+        if next_tok and next_tok[0] in _NO_BREAK_BEFORE_CHARS:
+            score += 14.0 if next_tok[0] in "·•・" else 6.5
 
         # Heavily penalize leaving an orphan on either side
         if _is_orphan_tail(left_raw) or _is_orphan_tail(right_raw):
@@ -537,7 +598,7 @@ def _bisect_cleanly(text: str) -> tuple[str, str]:
 
 
 def _split_long_clause(clause: str, max_visual_units: float = 18.5) -> list[str]:
-    """Split a long clause without breaking ASCII words or leaving short Chinese orphans."""
+    """Split a long clause without breaking ASCII words, interpunct names, or leaving short Chinese orphans."""
     if _visual_len(clause) <= max_visual_units:
         return [clause]
 
@@ -553,7 +614,8 @@ def _split_long_clause(clause: str, max_visual_units: float = 18.5) -> list[str]
 
     for tok in tokens:
         tok_units = _visual_len(tok)
-        if cur and cur_units + tok_units > max_visual_units:
+        starts_inseparable = bool(tok.lstrip()) and tok.lstrip()[0] in _NO_BREAK_BEFORE_CHARS
+        if cur and cur_units + tok_units > max_visual_units and not starts_inseparable:
             pieces.append(cur.strip())
             cur = tok.lstrip()
             cur_units = _visual_len(cur)
@@ -586,12 +648,12 @@ def _join_chunks(left: str, right: str, *, same_clause: bool) -> str:
 
 
 def _split_subtitle_chunks(text: str, max_visual_units: float = 18.5) -> list[str]:
-    """Split Chinese/English narration into crisp, word-safe, orphan-free subtitle chunks."""
+    """Split Chinese/English narration into crisp, word-safe, interpunct-safe, orphan-free subtitle chunks."""
     cleaned = re.sub(r"\s+", " ", text).strip()
     if not cleaned:
         return []
 
-    clauses = [c.strip() for c in re.split(r"(?<=[。！？；，、：:,.!?;])", cleaned) if c.strip()]
+    clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(cleaned) if c.strip()]
     # Track (chunk_text, from_same_clause_as_prev)
     chunks: list[tuple[str, bool]] = []
     buffer = ""
@@ -1252,8 +1314,6 @@ def generate_video(
         else:
             st_info = ""
         logger.info("  - %-18s : %3d 字 | %.1fs%s", label, chars, dur, st_info)
-    if mid_chars:
-        logger.info("  - （含中段过门 mid_rehook : %d 字，已衔接在第3条开场）", mid_chars)
     logger.info(
         "  => 总口播字数: %d 字 | 实测 MP4 时长: %.1fs (%d分%02d秒) [%s] | 体积: %.2f MB",
         total_chars,

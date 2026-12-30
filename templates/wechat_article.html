@@ -79,6 +79,24 @@
       border: 1px solid rgba(232, 202, 130, 0.35);
     }
 
+    .btn-cover {
+      background: #0A6ED1;
+      color: #FFFFFF;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .toolbar-notice {
+      font-size: 12px;
+      color: #FDE68A;
+      background: rgba(200, 155, 60, 0.14);
+      border: 1px solid rgba(200, 155, 60, 0.42);
+      border-radius: 4px;
+      padding: 7px 11px;
+      line-height: 1.5;
+    }
+
     .meta-preview {
       font-size: 12px;
       color: rgba(247, 245, 240, 0.8);
@@ -114,8 +132,15 @@
         <div class="toolbar-actions">
           <button class="btn btn-secondary" type="button" onclick="copyPlainText('meta-title-text', '标题')">复制标题</button>
           <button class="btn btn-secondary" type="button" onclick="copyPlainText('meta-summary-text', '摘要')">复制摘要</button>
+          <button class="btn btn-secondary" type="button" onclick="selectWeChatArticle()">全选正文</button>
+          {% if wechat_cover_url %}
+          <a class="btn btn-cover" href="{{ wechat_cover_url }}" target="_blank" download="wechat_cover_{{ briefing.date_str }}.png">🖼 下载 2.35:1 封面</a>
+          {% endif %}
           <button class="btn btn-primary" type="button" onclick="copyWeChatArticle()">📋 一键复制正文到公众号</button>
         </div>
+      </div>
+      <div class="toolbar-notice">
+        💡 请用电脑浏览器点击复制并粘贴到微信公众平台 <strong>mp.weixin.qq.com</strong>（手机订阅号助手暂不支持富文本卡片）；如一键复制受浏览器权限限制，请点「全选正文」后按 Ctrl+C / Cmd+C。
       </div>
       <div class="meta-preview">
         <div><strong>标题：</strong><span id="meta-title-text">{{ briefing.wechat_title or briefing.headline }}</span></div>
@@ -164,7 +189,7 @@
         </p>
       </section>
 
-      <!-- Part 01: 2 条重点深度拆解 -->
+      <!-- Part 01: 重点深度拆解 -->
       {% if deep_items %}
       <section style="margin-bottom:24px;">
         <section style="border-bottom:2px solid #0F2038;padding-bottom:8px;margin-bottom:16px;">
@@ -188,7 +213,7 @@
           </h2>
 
           <p style="margin:0 0 12px 0;font-size:15px;line-height:1.8;color:#2C3642;">
-            {{ item.spoken_script or item.summary }}
+            {{ item.article_body or item.spoken_script or item.summary }}
           </p>
 
           {% if item.key_points %}
@@ -253,7 +278,7 @@
           </h3>
 
           <p style="margin:0 0 8px 0;font-size:14px;line-height:1.75;color:#2C3642;">
-            {{ item.spoken_script or item.summary }}
+            {{ item.article_body or item.spoken_script or item.summary }}
           </p>
 
           {% if item.actionable_takeaway %}
@@ -327,6 +352,16 @@
       }
     }
 
+    function selectWeChatArticle() {
+      const articleEl = document.getElementById("wechat-article-body");
+      const range = document.createRange();
+      range.selectNode(articleEl);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      showToast("✅ 已全选公众号正文（不含工具栏），请按 Ctrl+C / Cmd+C 复制后粘贴到 mp.weixin.qq.com！");
+    }
+
     async function copyWeChatArticle() {
       const articleEl = document.getElementById("wechat-article-body");
       const htmlContent = articleEl.outerHTML;
@@ -340,7 +375,7 @@
             "text/plain": new Blob([plainContent], { type: "text/plain" })
           });
           await navigator.clipboard.write([item]);
-          showToast("✅ 正文富文本已复制（不含工具栏），请到微信公众号后台直接 Ctrl+V / Cmd+V 粘贴！");
+          showToast("✅ 正文富文本已复制（不含工具栏），请到电脑端 mp.weixin.qq.com 直接 Ctrl+V / Cmd+V 粘贴！");
           return;
         } catch (err) {
           console.warn("ClipboardItem fallback to selection copy:", err);
@@ -348,13 +383,9 @@
       }
 
       // Method 2: Range selection fallback (copies only #wechat-article-body)
-      const range = document.createRange();
-      range.selectNode(articleEl);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
+      selectWeChatArticle();
       document.execCommand("copy");
-      selection.removeAllRanges();
+      window.getSelection().removeAllRanges();
       showToast("✅ 正文富文本已复制（兼容模式），请到公众号后台直接粘贴！");
     }
   </script>

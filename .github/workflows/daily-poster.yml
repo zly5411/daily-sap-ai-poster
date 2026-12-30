@@ -169,24 +169,30 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # Step A: commit & push latest poster first so we have an immutable commit SHA for jsDelivr
+          # Step A: commit & push latest poster + 2.35:1 WeChat cover first for an immutable commit SHA on jsDelivr
           git add -f latest/poster.png latest/briefing.json
+          if [ -f latest/wechat_cover.png ]; then
+            git add -f latest/wechat_cover.png
+          fi
           if [ -f data/seen_urls.json ]; then
             git add -f data/seen_urls.json
           fi
 
           if ! git diff --cached --quiet; then
-            git commit -m "chore(daily): update poster and seen URLs for ${RUN_DATE}"
+            git commit -m "chore(daily): update poster, WeChat cover, and dedup history for ${RUN_DATE}"
             git push
           fi
 
           POSTER_SHA=$(git rev-parse HEAD)
           POSTER_URL="https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${POSTER_SHA}/latest/poster.png"
+          WECHAT_COVER_URL="https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${POSTER_SHA}/latest/wechat_cover.png"
           echo "POSTER_URL=${POSTER_URL}" >> "$GITHUB_ENV"
-          echo "Poster CDN URL: ${POSTER_URL}"
+          echo "WECHAT_COVER_URL=${WECHAT_COVER_URL}" >> "$GITHUB_ENV"
+          echo "Poster CDN URL      : ${POSTER_URL}"
+          echo "WeChat Cover CDN URL: ${WECHAT_COVER_URL}"
 
-          # Step B: render inline-CSS WeChat article & mobile XHS 8-slide preview HTML for GitHub Pages
-          python main.py --render-wechat-only --date "${RUN_DATE}" --poster-url "${POSTER_URL}" --sync-latest
+          # Step B: render inline-CSS WeChat article & mobile XHS multi-slide preview HTML for GitHub Pages
+          python main.py --render-wechat-only --date "${RUN_DATE}" --poster-url "${POSTER_URL}" --wechat-cover-url "${WECHAT_COVER_URL}" --sync-latest
           git add -f latest/wechat.html
 
           REPO_OWNER="${GITHUB_REPOSITORY%%/*}"

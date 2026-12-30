@@ -23,11 +23,16 @@ logger = logging.getLogger(__name__)
 
 POSTER_WIDTH = 1080
 POSTER_HEIGHT = 1440
+WECHAT_COVER_WIDTH = 900
+WECHAT_COVER_HEIGHT = 383
 DEVICE_SCALE_FACTOR = 2
 
 WEEKDAY_CN = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 DEFAULT_POSTER_PUBLIC_URL = (
     "https://cdn.jsdelivr.net/gh/zly5411/daily-sap-ai-poster@main/latest/poster.png"
+)
+DEFAULT_WECHAT_COVER_PUBLIC_URL = (
+    "https://cdn.jsdelivr.net/gh/zly5411/daily-sap-ai-poster@main/latest/wechat_cover.png"
 )
 DEFAULT_XHS_SLIDES_BASE_URL = (
     "https://github.com/zly5411/daily-sap-ai-poster/releases/download/latest-video"
@@ -239,6 +244,7 @@ def render_wechat_article(
     output_dir: Path,
     target_date: datetime,
     poster_public_url: str | None = None,
+    wechat_cover_url: str | None = None,
     template_name: str = "wechat_article.html",
 ) -> Path:
     """Render inline-CSS WeChat Official Account HTML with one-click copy preview toolbar.
@@ -259,6 +265,15 @@ def render_wechat_article(
         )
         resolved_poster_url = DEFAULT_POSTER_PUBLIC_URL
 
+    resolved_cover_url = (
+        (wechat_cover_url or os.getenv("WECHAT_COVER_URL") or "").strip()
+    )
+    if not resolved_cover_url:
+        if resolved_poster_url.endswith("/poster.png"):
+            resolved_cover_url = resolved_poster_url[: -len("poster.png")] + "wechat_cover.png"
+        else:
+            resolved_cover_url = DEFAULT_WECHAT_COVER_PUBLIC_URL
+
     env = Environment(
         loader=FileSystemLoader(str(templates_dir)),
         autoescape=select_autoescape(["html", "xml"]),
@@ -272,12 +287,89 @@ def render_wechat_article(
         quick_items=quick_items,
         all_items=all_items,
         poster_public_url=resolved_poster_url,
+        wechat_cover_url=resolved_cover_url,
         issue_no=compute_issue_number(target_date),
         weekday_cn=WEEKDAY_CN[target_date.weekday()],
     )
     wechat_path.write_text(rendered_html, encoding="utf-8")
     logger.info("公众号一键复制排版页已保存至: %s（海报外链: %s）", wechat_path, resolved_poster_url)
     return wechat_path
+
+
+def render_wechat_cover(
+    briefing: DailyBriefing,
+    *,
+    templates_dir: Path,
+    output_dir: Path,
+    target_date: datetime,
+    template_name: str = "wechat_cover.html",
+) -> Path:
+    """Render 2.35:1 WeChat Official Account cover PNG (900x383 @ 2x -> 1800x766)."""
+    check_cjk_fonts()
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    cover_png = output_dir / "wechat_cover.png"
+
+    deep_items, quick_items, all_items = order_items_for_editorial(briefing)
+    highlight_left = all_items[0][1] if len(all_items) >= 1 else None
+    highlight_right = all_items[1][1] if len(all_items) >= 2 else None
+
+    raw_headline = briefing.headline.strip()
+    if "，" in raw_headline:
+        cover_title_lines = [p.strip() for p in raw_headline.split("，", 1) if p.strip()]
+    else:
+        cover_title_lines = [raw_headline]
+
+    env = Environment(
+        loader=FileSystemLoader(str(templates_dir)),
+        autoescape=select_autoescape(["html", "xml"]),
+    )
+    template = env.get_template(template_name)
+    html_str = template.render(
+        briefing=briefing,
+        cover_title_lines=cover_title_lines,
+        deep_count=len(deep_items),
+        quick_count=len(quick_items),
+        highlight_left=highlight_left,
+        highlight_right=highlight_right,
+        issue_no=compute_issue_number(target_date),
+        weekday_cn=WEEKDAY_CN[target_date.weekday()],
+    )
+
+    with tempfile.TemporaryDirectory(prefix="wechat_cover_html_") as tmp_dir:
+        html_file = Path(tmp_dir) / "wechat_cover.html"
+        html_file.write_text(html_str, encoding="utf-8")
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            try:
+                context = browser.new_context(
+                    viewport={"width": WECHAT_COVER_WIDTH, "height": WECHAT_COVER_HEIGHT},
+                    device_scale_factor=DEVICE_SCALE_FACTOR,
+                )
+                page = context.new_page()
+                page.goto(html_file.resolve().as_uri(), wait_until="networkidle")
+                page.evaluate("() => document.fonts.ready")
+                page.screenshot(
+                    path=str(cover_png),
+                    clip={
+                        "x": 0,
+                        "y": 0,
+                        "width": WECHAT_COVER_WIDTH,
+                        "height": WECHAT_COVER_HEIGHT,
+                    },
+                    type="png",
+                )
+            finally:
+                browser.close()
+
+    logger.info(
+        "公众号 2.35:1 横封面已保存至: %s (%dx%d @ %dx)",
+        cover_png,
+        WECHAT_COVER_WIDTH * DEVICE_SCALE_FACTOR,
+        WECHAT_COVER_HEIGHT * DEVICE_SCALE_FACTOR,
+        DEVICE_SCALE_FACTOR,
+    )
+    return cover_png
 
 
 def render_xhs_slides(

@@ -27,6 +27,7 @@ from src.renderer import (
     package_xhs_slides_zip,
     render_poster,
     render_wechat_article,
+    render_wechat_cover,
     render_xhs_preview,
     render_xhs_slides,
 )
@@ -167,22 +168,28 @@ def parse_args() -> argparse.Namespace:
         help="指定公众号一键复制排版页公网链接（优先于 WECHAT_ARTICLE_URL 环境变量）。",
     )
     parser.add_argument(
+        "--wechat-cover-url",
+        type=str,
+        default=None,
+        help="指定公众号 2.35:1 横封面公网链接（优先于 WECHAT_COVER_URL 环境变量）。",
+    )
+    parser.add_argument(
         "--xhs-preview-url",
         type=str,
         default=None,
-        help="指定小红书 8 图手机预览页公网链接（优先于 XHS_PREVIEW_URL 环境变量）。",
+        help="指定小红书多图手机预览页公网链接（优先于 XHS_PREVIEW_URL 环境变量）。",
     )
     parser.add_argument(
         "--xhs-slides-base-url",
         type=str,
         default=None,
-        help="指定小红书 8 张独立 PNG 所在的公网基础路径（例如 GitHub Release 直链目录，用于生成 xhs.html）。",
+        help="指定小红书独立 PNG 所在的公网基础路径（例如 GitHub Release 直链目录，用于生成 xhs.html）。",
     )
     parser.add_argument(
         "--xhs-zip-url",
         type=str,
         default=None,
-        help="指定小红书 8 图轮播 ZIP 公网下载链接（优先于 XHS_ZIP_URL 环境变量）。",
+        help="指定小红书多图轮播 ZIP 公网下载链接（优先于 XHS_ZIP_URL 环境变量）。",
     )
     parser.add_argument(
         "--verbose",
@@ -198,7 +205,7 @@ def resolve_target_date(date_arg: str | None) -> datetime:
     try:
         return datetime.strptime(date_arg, "%Y-%m-%d")
     except ValueError as exc:
-        raise SystemExit(f"日期格式无效: '{date_arg}'，请使用 YYYY-MM-DD（例如 2026-12-29）。") from exc
+        raise SystemExit(f"日期格式无效: '{date_arg}'，请使用 YYYY-MM-DD（例如 2026-12-30）。") from exc
 
 
 def sync_to_latest(
@@ -206,6 +213,7 @@ def sync_to_latest(
     png_path: Path | None = None,
     wechat_path: Path | None = None,
     xhs_preview_path: Path | None = None,
+    wechat_cover_path: Path | None = None,
 ) -> None:
     """Copy latest daily artifacts into latest/ for stable CDN and GitHub Pages links."""
     LATEST_DIR.mkdir(parents=True, exist_ok=True)
@@ -213,6 +221,8 @@ def sync_to_latest(
         shutil.copy2(briefing_path, LATEST_DIR / "briefing.json")
     if png_path and png_path.exists():
         shutil.copy2(png_path, LATEST_DIR / "poster.png")
+    if wechat_cover_path and wechat_cover_path.exists():
+        shutil.copy2(wechat_cover_path, LATEST_DIR / "wechat_cover.png")
     if wechat_path and wechat_path.exists():
         shutil.copy2(wechat_path, LATEST_DIR / "wechat.html")
     if xhs_preview_path and xhs_preview_path.exists():
@@ -259,6 +269,7 @@ def main() -> int:
             output_dir=output_dir,
             target_date=target_date,
             poster_public_url=args.poster_url,
+            wechat_cover_url=args.wechat_cover_url,
         )
         if args.sync_latest:
             sync_to_latest(wechat_path=wechat_path)
@@ -308,7 +319,7 @@ def main() -> int:
         briefing = get_mock_briefing(target_date)
     else:
         logger.info(
-            "运行模式: 完整流程（去重: %s）",
+            "运行模式: 完整流程（三层防重: %s）",
             "已关闭 --no-dedup" if args.no_dedup else "已开启",
         )
         fetcher = NewsFetcher(
@@ -318,18 +329,24 @@ def main() -> int:
         candidates = fetcher.fetch_candidates(no_dedup=args.no_dedup)
         all_candidates = candidates["sap"] + candidates["ai"]
         if not all_candidates:
-            logger.error("未抓取到任何可用资讯，请检查网络连接或 config/sources.json 配置。")
+            logger.error("三层防重后今日无可用全新资讯（严禁拿旧闻凑数），本次流程提前安全结束。")
             return 1
 
+        recent_published = [] if args.no_dedup else fetcher.get_recent_published(days=14)
         briefing = summarize_news(
             candidates,
             target_date=target_date,
             model=args.model,
+            recent_published=recent_published,
         )
 
         if not args.no_dedup:
-            fetcher.mark_processed(all_candidates)
-            logger.info("已将 %d 条候选 URL 写入去重记录: %s", len(all_candidates), SEEN_URLS_PATH)
+            final_items = list(briefing.sap_items) + list(briefing.ai_items)
+            fetcher.mark_published_briefing(
+                final_items,
+                candidates=all_candidates,
+                target_date=target_date,
+            )
 
     briefing_path = save_briefing(briefing, output_dir)
     html_path, png_path = render_poster(
@@ -338,8 +355,13 @@ def main() -> int:
         output_dir=output_dir,
         target_date=target_date,
     )
+    wechat_cover_path = render_wechat_cover(
+        briefing,
+        templates_dir=TEMPLATES_DIR,
+        output_dir=output_dir,
+        target_date=target_date,
+    )
 
-    # Render WeChat article & XHS 8-slide carousel when requested (also enabled by default in --mock --with-video? No, enable explicitly or on --with-wechat / --with-xhs-slides)
     wechat_path: Path | None = None
     if args.with_wechat or args.mock:
         wechat_path = render_wechat_article(
@@ -348,6 +370,7 @@ def main() -> int:
             output_dir=output_dir,
             target_date=target_date,
             poster_public_url=args.poster_url,
+            wechat_cover_url=args.wechat_cover_url,
         )
 
     xhs_slides_dir: Path | None = None
@@ -394,7 +417,13 @@ def main() -> int:
                 raise
 
     if args.sync_latest:
-        sync_to_latest(briefing_path, png_path, wechat_path, xhs_preview_path)
+        sync_to_latest(
+            briefing_path=briefing_path,
+            png_path=png_path,
+            wechat_path=wechat_path,
+            xhs_preview_path=xhs_preview_path,
+            wechat_cover_path=wechat_cover_path,
+        )
         logger.info("已同步最新产物至: %s", LATEST_DIR)
 
     if not args.skip_notify and not args.mock:
@@ -413,10 +442,11 @@ def main() -> int:
     print(f"JSON 简报  : {briefing_path}")
     print(f"海报 HTML  : {html_path}")
     print(f"高清海报   : {png_path}")
+    print(f"公众号封面 : {wechat_cover_path}")
     if wechat_path:
         print(f"公众号排版 : {wechat_path}")
     if xhs_slides_dir:
-        print(f"小红书8图  : {xhs_slides_dir}")
+        print(f"小红书多图 : {xhs_slides_dir}")
     if xhs_preview_path:
         print(f"小红书预览 : {xhs_preview_path}")
     if xhs_zip_path:

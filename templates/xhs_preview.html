@@ -404,12 +404,12 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div>
-        <div class="brand">SAP × AI · 小红书 8 图手机预览</div>
+        <div class="brand">SAP × AI · 小红书 {{ preview_cards | length }} 图手机预览</div>
         <div class="brand-meta">{{ briefing.date_str }} · {{ weekday_cn }} · {{ issue_no }}</div>
       </div>
       <nav class="topbar-nav">
         <a class="nav-pill" href="#copy-kit">复制文案</a>
-        <a class="nav-pill red" href="#slides-list">8 张卡片</a>
+        <a class="nav-pill red" href="#slides-list">{{ preview_cards | length }} 张卡片</a>
       </nav>
     </div>
   </header>
@@ -442,7 +442,7 @@
     </section>
 
     <div id="slides-list" class="section-divider">
-      <h2>今日 8 张 3:4 轮播卡片</h2>
+      <h2>今日 {{ preview_cards | length }} 张 3:4 轮播卡片</h2>
       <span>2x 原图 · 长按保存</span>
     </div>
 

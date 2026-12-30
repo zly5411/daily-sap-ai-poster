@@ -62,9 +62,13 @@ class BriefingItem(BaseModel):
         default="",
         description="给 SAP/IT 一线从业者的一句话实操启示（20~42字）：明确告诉同行该学什么、查什么、测什么或避什么坑。",
     )
+    article_body: str = Field(
+        default="",
+        description="供微信公众号正文阅读的书面杂志风背景与事实简述（深挖条目 80~120 字，快讯条目 50~80 字）：严禁出现“先看/再看/第一条/最后看条”等视频口播词，且不要在末尾提前复读下方的 key_points 和 actionable_takeaway。",
+    )
     spoken_script: str = Field(
         default="",
-        description="供 3 分钟短视频朗读与公众号长文展开的自然大白话深度口播词：is_deep_dive=True 的 Top 2 条严格控制在 150~175 字/条；其余 4 条快讯严格控制在 85~105 字/条。",
+        description="供 3 分钟短视频朗读的自然大白话深度口播词：is_deep_dive=True 的 Top 2 条严格控制在 150~175 字/条；其余快讯严格控制在 85~105 字/条。",
     )
 
 
@@ -73,23 +77,23 @@ class DailyBriefing(BaseModel):
 
     date_str: str = Field(
         ...,
-        description="日期字符串，格式为 YYYY.MM.DD（例如 2026.12.29）。",
+        description="日期字符串，格式为 YYYY.MM.DD（例如 2026.12.30）。",
     )
     headline: str = Field(
         ...,
-        description="当日主标题，12~18字简体中文，专业克制、概括当日 SAP 与 AI 核心主线。",
+        description="当日主标题，严格控制在 12~14 字简体中文（防封面单字折行），专业克制、概括当日 SAP 与 AI 核心主线。",
     )
     sap_items: list[BriefingItem] = Field(
         ...,
         min_length=0,
         max_length=4,
-        description="严格聚焦“SAP 与 AI 结合”主题（如 Joule、SAP BTP AI Core、Business AI、S/4HANA AI Agent 等）的精选动态（0~4条，宁缺毋滥，不要用与 AI 无关的常规 SAP 新闻凑数）。",
+        description="严格聚焦“SAP 与 AI 结合”主题（如 Joule、SAP BTP AI Core、Business AI、S/4HANA AI Agent 等）的精选动态（0~4条，宁缺毋滥，不要用与 AI 无关的常规 SAP 新闻或近期已报道旧闻凑数）。",
     )
     ai_items: list[BriefingItem] = Field(
         ...,
-        min_length=2,
+        min_length=1,
         max_length=6,
-        description="精选全球前沿 AI 热点动态（2~6条），用于配合 sap_items 使当日总条目数恰好为 6 条（若当日 SAP×AI 话题较少，则用全球 AI 重磅热点自动补足至总共 6 条）。",
+        description="精选全球前沿 AI 热点动态（1~6条），用于配合 sap_items 使当日总条目数达到 6 条；若排重后高质量新源不足 6 条，宁缺毋滥（允许 4~5 条），严禁拿旧闻凑数。",
     )
     daily_insight: str = Field(
         ...,

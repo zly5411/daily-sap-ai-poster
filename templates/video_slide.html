@@ -97,7 +97,7 @@
 
     /* Top bar */
     .top-bar {
-      padding: 46px 72px 22px 72px;
+      padding: 40px 68px 20px 68px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -132,14 +132,14 @@
       letter-spacing: 0.1em;
     }
 
-    /* Subtitle safe dock at bottom — generously clears MarginV=440 subtitles (~y=1410..1495) with 35px+ breathing room */
+    /* Subtitle safe dock at bottom — clears MarginV=440 subtitles (~y=1410..1495) with generous room */
     .subtitle-safe-zone {
-      height: 540px;
+      height: 515px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 0 72px 48px 72px;
+      padding: 0 68px 46px 68px;
     }
 
     .footer-line {
@@ -178,11 +178,11 @@
 
     .intro-body {
       flex: 1;
-      padding: 36px 72px 12px 72px;
+      padding: 32px 68px 12px 68px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 30px;
+      gap: 34px;
     }
 
     .kicker {
@@ -204,26 +204,76 @@
     }
 
     .intro-headline {
-      font-size: 66px;
-      font-weight: 700;
-      line-height: 1.24;
+      font-size: 64px;
+      font-weight: 800;
+      line-height: 1.26;
       color: #FFFFFF;
       letter-spacing: 0.01em;
+      text-wrap: balance;
     }
 
-    .intro-sub {
-      font-size: 29px;
-      line-height: 1.56;
+    .intro-headline.compact {
+      font-size: 56px;
+    }
+
+    /* 3-card Metric / Keyword Preview Grid (replaces duplicate Hook prose) */
+    .intro-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .intro-metric-card {
+      min-width: 0;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(200, 155, 60, 0.42);
+      border-top: 4px solid var(--gold);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .intro-metric-card.sap {
+      border-top-color: var(--sap-blue);
+    }
+
+    .intro-metric-tag {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: rgba(247, 245, 240, 0.68);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .intro-metric-val {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.18;
+      color: var(--gold-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .intro-metric-desc {
+      font-size: 21px;
+      line-height: 1.38;
       color: rgba(247, 245, 240, 0.86);
-      padding-left: 22px;
-      border-left: 5px solid var(--sap-blue);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .intro-toc {
-      margin-top: 6px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      padding: 24px 32px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 24px 30px;
       display: flex;
       flex-direction: column;
       gap: 18px;
@@ -264,6 +314,91 @@
       color: rgba(247, 245, 240, 0.65);
     }
 
+    /* ==================== MID-BREAK CHAPTER INTERSTITIAL SLIDE ==================== */
+    .canvas.mid-break {
+      background: radial-gradient(circle at 20% 25%, #163052 0%, #0F2038 55%, #091526 100%);
+      color: #F7F5F0;
+    }
+
+    .mid-break-body {
+      flex: 1;
+      padding: 32px 68px 12px 68px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 32px;
+    }
+
+    .mid-break-title {
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1.24;
+      color: #FFFFFF;
+      letter-spacing: 0.02em;
+    }
+
+    .mid-break-hook {
+      font-size: 34px;
+      line-height: 1.52;
+      font-weight: 600;
+      color: var(--gold-light);
+      padding: 26px 32px;
+      background: rgba(200, 155, 60, 0.1);
+      border: 1px solid rgba(200, 155, 60, 0.42);
+      border-left: 8px solid var(--gold);
+      text-wrap: balance;
+    }
+
+    .mid-preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mid-preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 24px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+    }
+
+    .mid-preview-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mid-preview-tag {
+      font-size: 19px;
+      font-weight: 700;
+      padding: 4px 12px;
+      background: rgba(10, 110, 209, 0.28);
+      border: 1px solid rgba(10, 110, 209, 0.6);
+      color: #DCEEFF;
+      flex-shrink: 0;
+    }
+
+    .mid-preview-text {
+      font-size: 25px;
+      font-weight: 600;
+      color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mid-preview-metric {
+      font-family: var(--font-mono);
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--gold-light);
+      flex-shrink: 0;
+    }
+
     /* ==================== STORY SLIDE (3-STAGE PROGRESSIVE HIGHLIGHT) ==================== */
     .canvas.story {
       background-color: var(--paper);
@@ -278,11 +413,11 @@
 
     .story-body {
       flex: 1;
-      padding: 20px 68px 10px 68px;
+      padding: 18px 64px 8px 64px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 20px;
+      gap: 18px;
       min-height: 0;
     }
 
@@ -290,7 +425,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 11px;
+      padding-bottom: 10px;
       border-bottom: 2.5px solid var(--navy-900);
       flex-shrink: 0;
     }
@@ -369,7 +504,7 @@
       background: var(--card);
       border: 1.5px solid var(--border);
       border-left: 8px solid var(--sap-blue);
-      padding: 18px 28px;
+      padding: 16px 26px;
       flex-shrink: 0;
     }
 
@@ -393,7 +528,7 @@
     }
 
     .metric-value {
-      font-size: 46px;
+      font-size: 48px;
       font-weight: 800;
       line-height: 1.15;
       color: var(--sap-blue);
@@ -449,17 +584,17 @@
       color: var(--ink-muted);
     }
 
-    /* Main Content Card */
+    /* Main Content Card (Enlarged mobile-friendly typography) */
     .story-card {
       flex: 0 0 auto;
       background-color: var(--card);
       border: 1.5px solid var(--border);
       border-top: 6px solid var(--sap-blue);
-      padding: 30px 36px;
+      padding: 26px 34px;
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
-      gap: 24px;
+      gap: 20px;
       box-shadow: 0 14px 34px rgba(15, 32, 56, 0.05);
     }
 
@@ -470,14 +605,14 @@
     .headline-block {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding: 4px 0;
+      gap: 10px;
+      padding: 2px 0;
     }
 
     .story-title {
-      font-size: 42px;
+      font-size: 44px;
       font-weight: 800;
-      line-height: 1.26;
+      line-height: 1.24;
       color: var(--ink-primary);
       letter-spacing: 0.01em;
     }
@@ -489,13 +624,13 @@
     }
 
     .story-summary {
-      font-size: 27px;
-      line-height: 1.52;
+      font-size: 29px;
+      line-height: 1.48;
       color: var(--ink-secondary);
       font-weight: 400;
     }
 
-    /* Key Takeaways Block */
+    /* Key Takeaways Block (+16% enlarged for crisp phone readability) */
     .keypoints-box {
       background-color: #FAF8F4;
       border: 1.5px solid var(--border);
@@ -508,7 +643,7 @@
 
     .keypoints-label {
       font-family: var(--font-mono);
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
       letter-spacing: 0.14em;
       color: var(--sap-blue);
@@ -522,16 +657,16 @@
       display: flex;
       align-items: flex-start;
       gap: 13px;
-      font-size: 24px;
-      line-height: 1.44;
+      font-size: 28px;
+      line-height: 1.42;
       color: var(--ink-primary);
     }
 
     .kp-bullet {
-      width: 9px;
-      height: 9px;
+      width: 10px;
+      height: 10px;
       background: var(--sap-blue);
-      margin-top: 12px;
+      margin-top: 14px;
       flex-shrink: 0;
     }
 
@@ -539,13 +674,13 @@
       background: var(--navy-900);
     }
 
-    /* Impact & Actionable Takeaway Callout */
+    /* Impact & Actionable Takeaway Callout (+14% enlarged) */
     .impact-bar {
       background-color: var(--navy-900);
       color: #F7F5F0;
       border: 2px solid transparent;
       border-left: 7px solid var(--gold);
-      padding: 20px 28px;
+      padding: 20px 26px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -553,15 +688,15 @@
     }
 
     .impact-kicker {
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
       letter-spacing: 0.14em;
       color: var(--gold-light);
     }
 
     .impact-text {
-      font-size: 25px;
-      line-height: 1.46;
+      font-size: 28.5px;
+      line-height: 1.44;
       color: #FFFFFF;
       font-weight: 500;
     }
@@ -570,14 +705,13 @@
       margin-top: 2px;
       padding-top: 8px;
       border-top: 1px solid rgba(232, 202, 130, 0.25);
-      font-size: 22px;
-      line-height: 1.44;
+      font-size: 25px;
+      line-height: 1.42;
       color: var(--gold-light);
       font-weight: 600;
     }
 
     /* ==================== PROGRESSIVE HIGHLIGHT STATES (STAGE 1 -> 2 -> 3) ==================== */
-    /* Stage 1: Title & Hero Metric POP; Keypoints & Impact softly receded */
     .canvas.stage-1 .metric-hero {
       background: #FFFFFF;
       border-color: rgba(10, 110, 209, 0.42);
@@ -599,7 +733,6 @@
       opacity: 0.30;
     }
 
-    /* Stage 2: Key Takeaways Box POP; Hero Metric & Summary gently step back */
     .canvas.stage-2 .metric-hero {
       opacity: 0.62;
     }
@@ -629,7 +762,6 @@
       opacity: 0.32;
     }
 
-    /* Stage 3: Impact & Actionable Takeaway POP; Upper card steps back cleanly */
     .canvas.stage-3 .metric-hero {
       opacity: 0.52;
     }
@@ -645,7 +777,6 @@
       box-shadow: 0 16px 36px rgba(15, 32, 56, 0.28);
     }
 
-    /* Compact Section Progress Strip fallback */
     .story-outline {
       background: #ECE8DE;
       border: 1px solid var(--border-strong);
@@ -661,7 +792,7 @@
       color: var(--navy-950);
     }
 
-    /* ==================== OUTRO / INSIGHT SLIDE ==================== */
+    /* ==================== OUTRO / INSIGHT + INTERACTIVE QUESTION SLIDE ==================== */
     .canvas.outro {
       background-color: var(--navy-900);
       color: #F7F5F0;
@@ -669,21 +800,21 @@
 
     .outro-body {
       flex: 1;
-      padding: 36px 72px 12px 72px;
+      padding: 26px 68px 10px 68px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 32px;
+      gap: 26px;
     }
 
     .insight-card {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(200, 155, 60, 0.42);
       border-left: 8px solid var(--gold);
-      padding: 42px 44px;
+      padding: 34px 40px;
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      gap: 18px;
     }
 
     .insight-heading {
@@ -693,7 +824,7 @@
     }
 
     .insight-title-cn {
-      font-size: 30px;
+      font-size: 28px;
       font-weight: 700;
       letter-spacing: 0.16em;
       color: var(--gold-light);
@@ -701,17 +832,44 @@
 
     .insight-title-en {
       font-family: var(--font-mono);
-      font-size: 19px;
+      font-size: 18px;
       letter-spacing: 0.14em;
       color: rgba(247, 245, 240, 0.5);
     }
 
     .insight-quote {
       font-family: var(--font-serif);
-      font-size: 40px;
-      line-height: 1.56;
+      font-size: 38px;
+      line-height: 1.54;
       color: #FFFFFF;
       font-weight: 500;
+    }
+
+    /* High-visibility interactive comment prompt on Outro */
+    .outro-question-box {
+      background: linear-gradient(135deg, rgba(10, 110, 209, 0.28) 0%, rgba(200, 155, 60, 0.18) 100%);
+      border: 2px solid var(--gold);
+      border-left: 9px solid var(--gold);
+      padding: 30px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.26);
+    }
+
+    .outro-question-kicker {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--gold-light);
+    }
+
+    .outro-question-text {
+      font-size: 38px;
+      line-height: 1.42;
+      font-weight: 800;
+      color: #FFFFFF;
+      text-wrap: balance;
     }
 
     .recap-tags {
@@ -721,27 +879,12 @@
     }
 
     .recap-pill {
-      padding: 8px 18px;
-      font-size: 21px;
+      padding: 7px 17px;
+      font-size: 20px;
       font-weight: 600;
       color: #E8CA82;
       background: rgba(200, 155, 60, 0.12);
       border: 1px solid rgba(200, 155, 60, 0.38);
-    }
-
-    .outro-cta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 22px 30px;
-      background: rgba(10, 110, 209, 0.2);
-      border: 1px solid rgba(10, 110, 209, 0.45);
-      font-size: 24px;
-      color: #E8F1FC;
-    }
-
-    .outro-cta strong {
-      color: #FFFFFF;
     }
   </style>
 </head>
@@ -776,8 +919,20 @@
         DEEP BRIEFING · 每日 3 分钟深度播报
         {% endif %}
       </div>
-      <h1 class="intro-headline">{{ briefing.headline }}</h1>
-      <p class="intro-sub">{{ briefing.video_hook }}</p>
+      <h1 class="intro-headline {% if briefing.headline | length > 14 %}compact{% endif %}">{{ briefing.headline }}</h1>
+
+      <!-- Core Metric & Keyword Preview Cards (no Hook text duplication) -->
+      {% if slide.preview_items %}
+      <div class="intro-metrics">
+        {% for cat, item in slide.preview_items[:3] %}
+        <div class="intro-metric-card {{ 'sap' if cat == 'sap' else 'ai' }}">
+          <div class="intro-metric-tag">{{ item.tag }}</div>
+          <div class="intro-metric-val">{{ item.metric_highlight or item.tag }}</div>
+          <div class="intro-metric-desc">{{ item.title }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
 
       <div class="intro-toc">
         {% if briefing.sap_items %}
@@ -799,6 +954,29 @@
       </div>
     </section>
 
+    {% elif slide.kind == "mid_break" %}
+    <section class="mid-break-body">
+      <div class="kicker">PART 02 · 章节切换</div>
+      <h1 class="mid-break-title">{{ slide.section_title }}</h1>
+      <div class="mid-break-hook">{{ slide.narration }}</div>
+
+      {% if slide.preview_items %}
+      <div class="mid-preview-list">
+        {% for _, item in slide.preview_items[:4] %}
+        <div class="mid-preview-row">
+          <div class="mid-preview-left">
+            <span class="mid-preview-tag">{{ item.tag }}</span>
+            <span class="mid-preview-text">{{ item.title }}</span>
+          </div>
+          {% if item.metric_highlight %}
+          <span class="mid-preview-metric">{{ item.metric_highlight }}</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+
     {% elif slide.kind in ("sap", "ai") %}
     <section class="story-body">
       <div class="section-banner">
@@ -812,7 +990,7 @@
         <div class="stage-strip">
           <span class="stage-chip {% if stage == 1 %}active{% elif stage > 1 %}done{% endif %}">01 聚焦</span>
           <span class="stage-chip {% if stage == 2 %}active{% elif stage > 2 %}done{% endif %}">02 拆解</span>
-          <span class="stage-chip {% if stage == 3 %}active{% endif %}">03 启示</span>
+          <span class="stage-chip {% if stage == 3 %}active{% endif %}">03 动作</span>
         </div>
       </div>
 
@@ -880,15 +1058,17 @@
         <p class="insight-quote">{{ briefing.daily_insight }}</p>
       </div>
 
+      {% if slide.closing_question %}
+      <div class="outro-question-box">
+        <div class="outro-question-kicker">▸ 今日同行互动 · 评论区聊聊</div>
+        <div class="outro-question-text">{{ slide.closing_question }}</div>
+      </div>
+      {% endif %}
+
       <div class="recap-tags">
         {% for item in briefing.sap_items + briefing.ai_items %}
         <span class="recap-pill"># {{ item.tag }}</span>
         {% endfor %}
-      </div>
-
-      <div class="outro-cta">
-        <span><strong>SAP × 全球 AI 每日深度简报</strong> · 关注获取明日早报</span>
-        <span style="font-family: var(--font-mono); color: #E8CA82;">{{ issue_no }}</span>
       </div>
     </section>
     {% endif %}
