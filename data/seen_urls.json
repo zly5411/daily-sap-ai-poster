@@ -179,7 +179,13 @@
     "https://www.theverge.com/ai-artificial-intelligence/1063028/nvidia-neocloud-coreweave-financing": "2026-12-30T23:42:07.469480+00:00",
     "https://www.theverge.com/ai-artificial-intelligence/1061417/ai-security-hugging-face-openai-anthropic": "2026-12-30T23:42:07.469480+00:00",
     "https://www.theverge.com/tech/1063485/google-pixel-ai-removes-camera-coach-feature": "2026-12-30T23:42:07.469480+00:00",
-    "https://openai.com/index/joint-statement-post-quantum-cryptography": "2026-12-30T23:42:07.469480+00:00"
+    "https://openai.com/index/joint-statement-post-quantum-cryptography": "2026-12-30T23:42:07.469480+00:00",
+    "https://openai.com/business/customer-stories/sierra-internal-ai-codex": "2026-12-31T03:17:01.067941+00:00",
+    "https://openai.com/index/expanding-ai-access-california-government": "2026-12-31T03:17:01.067941+00:00",
+    "https://openai.com/index/expanding-our-salesforce-partnership": "2026-12-31T03:17:01.067941+00:00",
+    "https://openai.com/business/customer-stories/intuit": "2026-12-31T03:17:01.067941+00:00",
+    "https://openai.com/business/customer-stories/godaddy": "2026-12-31T03:17:01.067941+00:00",
+    "https://openai.com/index/how-we-measure-alignment": "2026-12-31T03:17:01.067941+00:00"
   },
   "published_items": [
     {
@@ -300,6 +306,54 @@
       "url": "https://openai.com/index/joint-statement-post-quantum-cryptography",
       "title": "九家巨头支持后量子密码标准",
       "raw_title": "Joint statement on transition to post-quantum cryptography",
+      "source": "OpenAI News"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-31T03:17:01.067941+00:00",
+      "url": "https://openai.com/business/customer-stories/sierra-internal-ai-codex",
+      "title": "Sierra两天完成三月AI平台工期",
+      "raw_title": "Sierra completes 3 months of work in 2 days with Codex",
+      "source": "OpenAI News"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-31T03:17:01.067941+00:00",
+      "url": "https://openai.com/index/expanding-ai-access-california-government",
+      "title": "加州公职AI免月费且用量半价",
+      "raw_title": "Expanding AI access for California’s public servants",
+      "source": "OpenAI News"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-31T03:17:01.067941+00:00",
+      "url": "https://openai.com/index/expanding-our-salesforce-partnership",
+      "title": "三大营收流程接入ChatGPT插件",
+      "raw_title": "OpenAI and Salesforce expand partnership to bring Salesforce workflows to ChatGPT and dots",
+      "source": "OpenAI News"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-31T03:17:01.067941+00:00",
+      "url": "https://openai.com/business/customer-stories/intuit",
+      "title": "NightFalcon护航复杂业务流",
+      "raw_title": "Intuit and OpenAI build NightFalcon to secure complex workflows",
+      "source": "OpenAI News"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-31T03:17:01.067941+00:00",
+      "url": "https://openai.com/business/customer-stories/godaddy",
+      "title": "Daybreak嵌入日常安全测试",
+      "raw_title": "How GoDaddy brings OpenAI Daybreak into everyday security work",
+      "source": "OpenAI News"
+    },
+    {
+      "date": "2026-12-31",
+      "published_at": "2026-12-31T03:17:01.067941+00:00",
+      "url": "https://openai.com/index/how-we-measure-alignment",
+      "title": "OpenAI披露三层对齐评测方法",
+      "raw_title": "How we measure alignment",
       "source": "OpenAI News"
     }
   ]

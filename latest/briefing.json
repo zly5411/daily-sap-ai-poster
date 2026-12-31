@@ -1,126 +1,125 @@
 {
   "date_str": "2026.12.31",
-  "headline": "ABAP上云沙箱与AI安全",
-  "sap_items": [
-    {
-      "tag": "SAP BTP",
-      "title": "Rust重写ABAP沙箱并开放MCP",
-      "metric_highlight": "70.35倍",
-      "is_deep_dive": true,
-      "summary": "Rust打造680KB网页ABAP沙箱，原生快70.35倍，开放MCP供AI真编译测试。",
-      "source": "SAP Community - Technology",
-      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/rust-on-sap-btp-part-three-bringing-an-abap-cloud-playground-to-the-browser/ba-p/14550104",
-      "key_points": [
-        "字节码VM原生快70.35倍，WASM提速30.49倍",
-        "单内核撑起8类入口，兼容官方IDE与CLI检查",
-        "开放ADT兼容MCP，让AI编码助手真编译测ABAP"
-      ],
-      "impact": "明确限定为受限教学沙箱而非生产运行时，避免团队误把CAP原型当生产架构上线。",
-      "actionable_takeaway": "试把官方MCP接进AI编程工具，让ABAP代码先过编译与Clean Core预检。",
-      "article_body": "SAP社区发布开源项目abap-cloud-rs，用纯Rust实现ABAP Cloud及受管RAP运行时，打进680KB浏览器包。该项目基于kirigami解析器，明确限定为免部署教学沙箱，不能替代生产ABAP系统。",
-      "spoken_script": "想试几行新ABAP语法，过去得等整套后端启动。SAP开源的abap-cloud-rs用纯Rust编成680KB网页包，字节码虚拟机原生快70.35倍，网页也快30.49倍。关键它开放ADT兼容的MCP服务，AI写完能真编译测试。边界很明：它只是教学沙箱，绝不能当生产用。建议把MCP接进编程助手，再拿Clean Core工具预检。"
-    }
-  ],
+  "headline": "AI重构交付定价与安全防线",
+  "sap_items": [],
   "ai_items": [
     {
-      "tag": "模型安全",
-      "title": "谷歌Gemini代码遭窃引FBI介入",
-      "metric_highlight": "2款新模型",
+      "tag": "AI编程",
+      "title": "Sierra两天完成三月AI平台工期",
+      "metric_highlight": "3月缩2天",
       "is_deep_dive": true,
-      "summary": "黑客窃取谷歌Gemini 4两款新模型代码，FBI已介入调查，被盗范围尚未确认。",
-      "source": "The Verge AI",
-      "url": "https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi",
-      "key_points": [
-        "涉事为Gemini 4 Hydrogen与Carbon",
-        "金融时报称谷歌正配合FBI调查，尚未披露损失细节",
-        "社区猜测或波及模型权重，但官方尚未证实此事"
-      ],
-      "impact": "模型代码与权重一旦外泄将削弱商业壁垒，也警示企业AI研发环境须严控源码访问权限。",
-      "actionable_takeaway": "立即排查内部模型代码、提示词库与API密钥权限，落地最小授权并做好异常拉取审计。",
-      "article_body": "据金融时报援引知情人士消息，黑客攻击谷歌并窃取了Gemini 4 Hydrogen和Carbon相关代码，谷歌正配合FBI处置。目前被盗范围尚未确认，模型权重（决定输出的数值参数）是否外泄亦无官方定论。",
-      "spoken_script": "连谷歌都没守住大模型仓库。金融时报称FBI已介入调查谷歌遇袭案，黑客偷走了新发布的Gemini 4 Hydrogen和Carbon代码。目前到底丢了多少还没确认，网上有人猜决定输出的权重参数也可能漏了，但这还没实锤。给IT团队提个醒：立刻查一遍内部模型代码、API密钥和最小授权，把异常拉取审计补齐，别等丢了再救火。"
-    },
-    {
-      "tag": "AI算力",
-      "title": "英伟达托起的云商2027或承压",
-      "metric_highlight": "2027年",
-      "is_deep_dive": false,
-      "summary": "靠英伟达扶持的新兴算力云商2027年恐承压，CoreWeave曾获其IPO救场。",
-      "source": "The Verge AI",
-      "url": "https://www.theverge.com/ai-artificial-intelligence/1063028/nvidia-neocloud-coreweave-financing",
-      "key_points": [
-        "英伟达参投CoreWeave、Lambda等8家云商",
-        "上市时英伟达是CoreWeave第四大客户并救场IPO"
-      ],
-      "impact": "高度依赖单芯片巨头输血与采购的循环融资模式，在2027年可能面临续命风险。",
-      "actionable_takeaway": "采购新兴算力云时核查客户集中度与财务健康，预留多云切换与退出方案。",
-      "article_body": "专注买英伟达芯片出租算力的新兴云商，2027年恐将面临剧烈震荡。过去行业高度依赖英伟达的资本投资与大额采购托底，这一循环关系正迎来现实考验。",
-      "spoken_script": "卖铲子的英伟达，可能要抽梯子了。靠买它芯片再租算力的新兴云商，2027年日子悬。CoreWeave等至少八家都被它投过，它不仅是股东还是第四大客户，甚至救过IPO。选这类云商，记得先看财务健康度并留好退路。"
-    },
-    {
-      "tag": "安全盘点",
-      "title": "2026年成AI安全事故高发年",
-      "metric_highlight": "自4月起",
-      "is_deep_dive": false,
-      "summary": "自4月起AI安全事件几乎周周爆雷，Anthropic一款找洞模型外泄并曾因国安原因下线。",
-      "source": "The Verge AI",
-      "url": "https://www.theverge.com/ai-artificial-intelligence/1061417/ai-security-hugging-face-openai-anthropic",
-      "key_points": [
-        "4月起安全漏洞披露频发，节奏逼近每周甚至几天",
-        "Anthropic找洞模型覆盖主流系统与浏览器却遭外泄"
-      ],
-      "impact": "具备漏洞挖掘能力的强模型一旦失控，防御方响应窗口被大幅压缩。",
-      "actionable_takeaway": "把AI攻防能力纳入常态红队测试，并为高危模型接口加装独立断路器。",
-      "article_body": "2026年4月起，AI安全事故以周为节奏频频披露。Anthropic推出可挖掘主流系统与浏览器漏洞的模型，却因遭非授权使用而一度因国安顾虑短暂下线。",
-      "spoken_script": "2026堪称AI安全翻车年。四月起，事故几乎每周甚至隔几天爆一次。典型案例如Anthropic那款在主流系统和浏览器找洞的模型，竟落入未授权手里，还因国安顾虑短暂下线。红队测试别省。"
-    },
-    {
-      "tag": "AI产品",
-      "title": "谷歌砍掉Pixel发布力推AI功能",
-      "metric_highlight": "2项下线",
-      "is_deep_dive": false,
-      "summary": "Pixel 10/11明年1月底移除Camera Coach，系该系列第二项被撤AI功能。",
-      "source": "The Verge AI",
-      "url": "https://www.theverge.com/tech/1063485/google-pixel-ai-removes-camera-coach-feature",
-      "key_points": [
-        "Camera Coach将于2027年1月31日自动移除",
-        "继Daily Hub后第二项被砍，邮件未说明原因"
-      ],
-      "impact": "连原厂发布会主推的AI卖点都短命，说明终端AI功能留存远不如宣传稳定。",
-      "actionable_takeaway": "业务系统别强耦合厂商尝鲜AI功能，签合同前先问清下线与替代承诺。",
-      "article_body": "谷歌发信通知，将于2027年1月31日从Pixel 10与11相机中自动删除Camera Coach。这是继Daily Hub之后又一退场的首发AI卖点。",
-      "spoken_script": "发布会主推的AI功能，说没就没。谷歌发信通知，明年1月底自动删掉Pixel十和十一上的Camera Coach，邮件没提原因。这是继Daily Hub后第二项被砍的首发功能，做选型别全信演示。"
-    },
-    {
-      "tag": "安全标准",
-      "title": "九家巨头支持后量子密码标准",
-      "metric_highlight": "9家巨头",
-      "is_deep_dive": false,
-      "summary": "OpenAI、Oracle、微软等9家科技巨头联合支持加快采用NIST后量子密码标准。",
+      "summary": "Sierra用Codex在2天完成原3个月工作，建成内部AI平台并支撑问答、备会与发码。",
       "source": "OpenAI News",
-      "url": "https://openai.com/index/joint-statement-post-quantum-cryptography",
+      "url": "https://openai.com/business/customer-stories/sierra-internal-ai-codex",
       "key_points": [
-        "涵盖亚马逊、苹果、谷歌、微软、甲骨文等9家企业",
-        "联署响应美国呼吁，推动加快落地NIST相关标准"
+        "用Codex搭建并扩展内部AI平台，2天完3月工作",
+        "覆盖员工查答案、准备会议、交付代码等高频场景",
+        "摘要未披露团队人数、验收标准与后续维护成本"
       ],
-      "impact": "头部云与AI厂商集体站队，后续企业级加密与合规要求将向该标准靠拢。",
-      "actionable_takeaway": "提前盘点核心系统当前加密清单，关注云厂商与数据库对NIST新标准的支持进度。",
-      "article_body": "包括OpenAI、微软、甲骨文、亚马逊、谷歌、苹果等在内的九家科技企业发布联合声明，表态支持美国加快采用NIST后量子密码标准的呼吁。",
-      "spoken_script": "最后看条加密标准消息。亚马逊、苹果、谷歌、微软、甲骨文、Meta、OpenAI、Anthropic和Cloudflare九家联合发声，支持美国加快采用NIST后量子密码标准。做架构的提前盘点加密清单。"
+      "impact": "原型交付周期大幅压缩，但缺验收与运维数据，直接套用核心ERP或生产改造易踩返工坑。",
+      "actionable_takeaway": "拿非核心内部工具试跑Codex，同步记录单测通过率、评审耗时与返工量。",
+      "article_body": "OpenAI客户案例显示，Sierra借助Codex搭建并扩展内部AI平台，将原需3个月的工作压缩至2天。这一案例折射出编码智能体正从零散辅助迈向系统级工具构建。公开资料仅作概述，外部团队不宜将其直接作为常规排期依据。",
+      "spoken_script": "先看这条效率账：Sierra用Codex搭建并扩展内部AI平台，把原需三个月的活压到两天，用来查资料、备会和发代码。编码智能体确实在拉低自研门槛，但老兵要提醒：原文没写投入人数、验收标准和后续维护成本。两天搭原型不难，难的是权限隔离和回归测试。建议先别碰核心ERP，挑个非核心小工具试跑，把单测通过率和返工工时记清楚，再决定扩不扩面。"
+    },
+    {
+      "tag": "企业定价",
+      "title": "加州公职AI免月费且用量半价",
+      "metric_highlight": "免月费+半价",
+      "is_deep_dive": true,
+      "summary": "加州合资格州及地方机构申请ChatGPT企业版，免每用户月平台费且用量半价。",
+      "source": "OpenAI News",
+      "url": "https://openai.com/index/expanding-ai-access-california-government",
+      "key_points": [
+        "覆盖加州符合资格的州及地方公共机构，需发起询价",
+        "免除每用户按月固定平台费，并给予用量费用5折优惠",
+        "摘要未注明合同年限、单价基线及数据合规约束条款"
+      ],
+      "impact": "席位费转向按用量五折，凸显大模型头部抢占公共部门预算，但缺基线单价仍难测长期账。",
+      "actionable_takeaway": "盘点AI采购合同时拆开席位费与Token用量，谈好阶梯封顶价防低价入场后账单失控。",
+      "article_body": "OpenAI面向加州公共服务领域推出ChatGPT企业版专项政策，将零平台费与用量折扣结合。这一报价策略反映出头部厂商正以更低固定门槛切入公共部门，推动采购评估从固定人头费转向实际消耗规模，长期成本仍系于用量。",
+      "spoken_script": "再看第二笔账：OpenAI给加州合资格的州和地方机构开出新价：ChatGPT企业版免每用户每月平台费，用量直接打五折，需要走询价申请。信号很明确：巨头宁可放弃固定席位费，也要先把公共部门圈进来。但采购老手都清楚，免月费不等于总账便宜。原文没写折扣期限和基准单价，一旦用量涨起来，账单一样猛。建议签合同时把席位费和用量拆开算，提前谈好封顶线。"
+    },
+    {
+      "tag": "SaaS入口",
+      "title": "三大营收流程接入ChatGPT插件",
+      "metric_highlight": "3类工作流",
+      "is_deep_dive": false,
+      "summary": "双方升级插件，把Salesforce销售、营销与营收运营流程接入ChatGPT和dots。",
+      "source": "OpenAI News",
+      "url": "https://openai.com/index/expanding-our-salesforce-partnership",
+      "key_points": [
+        "通过更新后的插件，打通销售、营销与营收运营三大流程",
+        "统一接入ChatGPT及dots，强化对话端业务操作入口"
+      ],
+      "impact": "前台CRM率先把操作塞进AI对话入口，若ERP权限治理滞后，易出现数据孤岛与绕过风险。",
+      "actionable_takeaway": "排查自家CRM与ERP接口边界，测试外部AI插件调用时的角色权限与审计留痕。",
+      "article_body": "OpenAI与Salesforce宣布扩大合作，意在将传统SaaS界面操作前移至通用AI窗口。这凸显企业软件竞争正转向业务默认入口争夺。",
+      "spoken_script": "Salesforce联手OpenAI更新插件，把销售、营销和营收运营流程搬进ChatGPT和dots。前台CRM已在抢AI对话入口，做ERP集成的同行得盯紧权限映射与审计留痕，别让插件绕开审批。"
+    },
+    {
+      "tag": "安全智能体",
+      "title": "NightFalcon护航复杂业务流",
+      "metric_highlight": "业务+安全",
+      "is_deep_dive": false,
+      "summary": "Intuit联合OpenAI打造NightFalcon，结合业务语境自动调查并指引安全修复。",
+      "source": "OpenAI News",
+      "url": "https://openai.com/business/customer-stories/intuit",
+      "key_points": [
+        "融合Intuit业务上下文与OpenAI网络安全能力",
+        "聚焦复杂工作流安全，自动化完成调查与修复指引"
+      ],
+      "impact": "通用安全告警误报率高，结合业务语境能降噪，但需严防高敏业务上下文外泄与误操作。",
+      "actionable_takeaway": "排查告警时尝试挂载最小化业务日志，但自动修复动作务必保留人工审批闸门。",
+      "article_body": "Intuit与OpenAI合作构建NightFalcon，面向复杂业务链路推进智能排查。这反映出企业安全防护正转向理解业务语境，尚未披露误报率数据。",
+      "spoken_script": "Intuit也联手OpenAI做了NightFalcon，把自家业务上下文和网安能力揉一起，专门给复杂工作流做自动调查和修复指引。没业务语境的安全告警全靠猜。但敏感情境别乱喂，修复动作得留人工确认。"
+    },
+    {
+      "tag": "DevSecOps",
+      "title": "Daybreak嵌入日常安全测试",
+      "metric_highlight": "4项安全环节",
+      "is_deep_dive": false,
+      "summary": "GoDaddy借Daybreak加速代码审查、漏洞分诊、红队演练，并融入安全测试。",
+      "source": "OpenAI News",
+      "url": "https://openai.com/business/customer-stories/godaddy",
+      "key_points": [
+        "用于加速日常代码审查与漏洞分诊，减少人工积压",
+        "强化红队演练并将安全测试直接嵌入产品研发流程"
+      ],
+      "impact": "安全左移从口号落到流水线环节，但AI漏报与误报并存，仍不可替代传统合规扫描门禁。",
+      "actionable_takeaway": "在CI/CD里把AI安全审查先设为辅审建议层，与现有静态扫描结果做交叉校验。",
+      "article_body": "GoDaddy披露已将OpenAI Daybreak引入日常安全与研发流程。这表明AI安全工具正持续左移，但未披露具体检出率。",
+      "spoken_script": "GoDaddy把OpenAI的Daybreak嵌进日常研发安全：代码审查、漏洞分诊、红队演练、安全测试全用上。这比事后救火靠谱，但原文没给漏报率，别撤传统扫描，先在流水线当辅审员交叉校验。"
+    },
+    {
+      "tag": "模型治理",
+      "title": "OpenAI披露三层对齐评测方法",
+      "metric_highlight": "3层评测",
+      "is_deep_dive": false,
+      "summary": "OpenAI公布静态评测、训练及部署期监控与对抗审计三大对齐衡量路径及各自局限。",
+      "source": "OpenAI News",
+      "url": "https://openai.com/index/how-we-measure-alignment",
+      "key_points": [
+        "涵盖静态评测、训练与部署监控、对抗审计三类手段",
+        "明确指出每种评测方式能揭示什么以及各自盲区所在"
+      ],
+      "impact": "单项静态基准已不足以兜底上线风险，企业若只看发布前跑分，极易漏掉真实场景漂移。",
+      "actionable_takeaway": "给企业智能体补齐三道防线：上线前离线集、运行期日志监控、定期红队越权测试。",
+      "article_body": "OpenAI发文梳理模型对齐评估框架，直陈各类方法的能力边界。这提醒企业AI治理不能依赖单一清单，而需建立动态追踪与审计闭环。",
+      "spoken_script": "最后看OpenAI的对齐评测框架：静态评测、训练部署监控和对抗审计三管齐下，并坦承每种方法都有盲区。对甲方很有启发，上线前跑分不算完，记住，运行期日志监控和定期越权红队抽检才是真防线。"
     }
   ],
-  "daily_insight": "一边是MCP让AI真跑ABAP代码，一边是模型失窃与算力泡沫承压，企业落地AI必须先过编译验证与安全关。",
-  "video_hook": "680KB跑起ABAP沙箱还能连AI真编译，但谷歌刚因Gemini代码失窃惊动FBI。今天深拆这两条，看清效率红利与安全底线。",
-  "mid_rehook": "安全红灯刚亮，算力金主也要变脸了，下半场四条快讯更扎心。",
-  "video_outro": "今天主线很清楚：AI进入深水区，能验证、能防漏、算清账才站得住。你们团队现在更卡在AI写ABAP爱瞎编，还是安全合规拦住上线？评论区聊聊。",
-  "xhs_title": "680KB跑ABAP沙箱！谷歌却丢代码",
+  "daily_insight": "AI正深入工程交付、采购定价、业务入口与安全防线；但案例普遍缺少成本与稳定性底账，企业落地须靠自测闭环。",
+  "video_hook": "三个月活压缩到两天，企业版还免月费？今天深挖两笔硬账：Codex提速账怎么核，公职采购半价怎么算，再拆四个安全与入口新动作。",
+  "mid_rehook": "账算完了，下面四条关于入口抢夺与安全的快讯更贴近实战。",
+  "video_outro": "今天六条串起一条主线：AI正从演示走进开发、采购与安全全链路，但公开案例普遍缺底账，落地还得靠验证。你们现在最卡在报价、权限，还是评测？评论区聊聊。",
+  "xhs_title": "3月活压至2天？AI落地缺这笔底账",
   "xhs_titles": [
-    "680KB跑ABAP沙箱！谷歌却丢代码",
-    "AI真能编译ABAP了？2款模型却失窃",
-    "ABAP快70倍连AI，谷歌遭FBI查"
+    "3月活压至2天？AI落地缺这笔底账",
+    "免月费+用量半价，企业AI账怎么算",
+    "CRM抢AI入口，ERP该防哪3个坑"
   ],
-  "xhs_content": "年底最后一天，企业级AI一边提速一边拉警报👇 ① Rust写ABAP沙箱：680KB包原生快70.35倍，开放MCP供AI真编译测试，仅限教学非生产。 ② Gemini 4代码失窃：Hydrogen与Carbon涉事，FBI已介入，范围未确认。 ③ 算力与安全双警示：英伟达投的8家云商2027恐承压；4月起AI安全周周爆雷。 ④ 谷歌明年1月底移除Camera Coach；9家巨头支持NIST后量子密码标准。 你们更卡在AI写代码瞎编，还是安全合规拦上线？评论区聊💡 #SAP #ABAP #BTP #企业AI #AI安全 #云计算",
-  "channels_caption": "680KB跑起ABAP沙箱还能连MCP真编译，谷歌Gemini却因代码失窃惊动FBI。点下方公众号卡片看完整深度拆解与原文清单。#SAP #ABAP #企业AI #网络安全",
-  "wechat_title": "ABAP接MCP让AI真编译，谷歌模型失窃给企业敲警钟",
-  "wechat_summary": "SAP开源Rust版ABAP沙箱并开放MCP验证，谷歌Gemini失窃引FBI介入、算力云与终端AI同步承压，企业落地须守住验证与安全双关。"
+  "xhs_content": "这波企业级AI动态，看热闹不如先核底账👇 1️⃣ Sierra用Codex把3月活压至2天，未披露人数与返工账，核心ERP别盲套。 2️⃣ 加州公职ChatGPT企业版免月费+用量半价，签约记得谈封顶价。 3️⃣ Salesforce升级插件将销售、营销、营收运营接入ChatGPT与dots，ERP要防权限绕行。 4️⃣ Intuit推NightFalcon、GoDaddy嵌Daybreak，安全正往业务语境和研发左移。 5️⃣ OpenAI直陈三层评测均有盲区，上线跑分不算完。 你们团队目前最卡报价、权限治理还是评测验收？评论区聊聊~ #SAP顾问 #企业级AI #ERP架构 #AI落地 #安全治理 #数字化实践",
+  "channels_caption": "3个月活压缩到2天、企业版免月费还打五折，背后藏着哪些未写明的代价？本期拆解6条交付、定价与安全新动向。点击下方公众号卡片查看完整图文与原文信源。 #企业级AI #SAP架构 #AI落地 #IT运维",
+  "wechat_title": "3月工期缩至2天、免月费半价：企业AI如何核清底账",
+  "wechat_summary": "本期聚焦全球AI六条企业级新动向：交付提速与免月费折扣背后缺少底账披露，CRM抢占对话入口与三层安全评测正重塑IT治理边界。"
 }
