@@ -1,125 +1,129 @@
 {
-  "date_str": "2026.12.31",
-  "headline": "AI重构交付定价与安全防线",
-  "sap_items": [],
-  "ai_items": [
+  "date_str": "2027.01.01",
+  "headline": "算力撞上电网，智能体查底账",
+  "sap_items": [
     {
-      "tag": "AI编程",
-      "title": "Sierra两天完成三月AI平台工期",
-      "metric_highlight": "3月缩2天",
+      "tag": "AI Agent",
+      "title": "S/4HANA智能体查账先看底记录",
+      "metric_highlight": "减半/10%",
       "is_deep_dive": true,
-      "summary": "Sierra用Codex在2天完成原3个月工作，建成内部AI平台并支撑问答、备会与发码。",
-      "source": "OpenAI News",
-      "url": "https://openai.com/business/customer-stories/sierra-internal-ai-codex",
+      "summary": "S/4HANA公有云跟踪5000欧争议：重复争议减半，比例仍占10%，扩围需人拍板。",
+      "source": "SAP Community - Technology",
+      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/from-notebooks-to-ai-agents-better-decisions-start-with-the-records/ba-p/14550658",
       "key_points": [
-        "用Codex搭建并扩展内部AI平台，2天完3月工作",
-        "覆盖员工查答案、准备会议、交付代码等高频场景",
-        "摘要未披露团队人数、验收标准与后续维护成本"
+        "基于S/4HANA公有云追踪一笔5000欧元定价争议。",
+        "重复定价争议数量减半，但整体比例仍维持在10%。",
+        "需区分智能体能核查什么，以及人工仍须保留哪些决策。"
       ],
-      "impact": "原型交付周期大幅压缩，但缺验收与运维数据，直接套用核心ERP或生产改造易踩返工坑。",
-      "actionable_takeaway": "拿非核心内部工具试跑Codex，同步记录单测通过率、评审耗时与返工量。",
-      "article_body": "OpenAI客户案例显示，Sierra借助Codex搭建并扩展内部AI平台，将原需3个月的工作压缩至2天。这一案例折射出编码智能体正从零散辅助迈向系统级工具构建。公开资料仅作概述，外部团队不宜将其直接作为常规排期依据。",
-      "spoken_script": "先看这条效率账：Sierra用Codex搭建并扩展内部AI平台，把原需三个月的活压到两天，用来查资料、备会和发代码。编码智能体确实在拉低自研门槛，但老兵要提醒：原文没写投入人数、验收标准和后续维护成本。两天搭原型不难，难的是权限隔离和回归测试。建议先别碰核心ERP，挑个非核心小工具试跑，把单测通过率和返工工时记清楚，再决定扩不扩面。"
+      "impact": "单看减半容易乐观，但比例仍停在10%，未查清前扩围至11个团队会放大决策风险。",
+      "actionable_takeaway": "推广发票核查智能体前，先抽样复核底层单据完整性，明确人工签批与复核边界。",
+      "article_body": "SAP社区近期探讨了从笔记本原型迈向AI智能体的关键前提：决策质量高度依赖底层业务记录。文章借一笔争议流转抛出核心拷问，当局部结果好转但比例纹丝不动时，发票核查新流程能否直接推向另外11个团队。",
+      "spoken_script": "先看SAP社区的实测：在S/4HANA公有云里追踪一笔5000欧定价争议，重复争议减半，但比例仍停在10%。这套新发票核查，你敢直接推给另外11个团队吗？说白了，AI智能体落地卡脖子的是底层业务记录，机器能查线索，最后拍板还得人扛。别急着扩围，上线前先抽查单据完整性，明确人工决策和签批边界，才不会把小坑放大到全公司。"
     },
     {
-      "tag": "企业定价",
-      "title": "加州公职AI免月费且用量半价",
-      "metric_highlight": "免月费+半价",
-      "is_deep_dive": true,
-      "summary": "加州合资格州及地方机构申请ChatGPT企业版，免每用户月平台费且用量半价。",
-      "source": "OpenAI News",
-      "url": "https://openai.com/index/expanding-ai-access-california-government",
-      "key_points": [
-        "覆盖加州符合资格的州及地方公共机构，需发起询价",
-        "免除每用户按月固定平台费，并给予用量费用5折优惠",
-        "摘要未注明合同年限、单价基线及数据合规约束条款"
-      ],
-      "impact": "席位费转向按用量五折，凸显大模型头部抢占公共部门预算，但缺基线单价仍难测长期账。",
-      "actionable_takeaway": "盘点AI采购合同时拆开席位费与Token用量，谈好阶梯封顶价防低价入场后账单失控。",
-      "article_body": "OpenAI面向加州公共服务领域推出ChatGPT企业版专项政策，将零平台费与用量折扣结合。这一报价策略反映出头部厂商正以更低固定门槛切入公共部门，推动采购评估从固定人头费转向实际消耗规模，长期成本仍系于用量。",
-      "spoken_script": "再看第二笔账：OpenAI给加州合资格的州和地方机构开出新价：ChatGPT企业版免每用户每月平台费，用量直接打五折，需要走询价申请。信号很明确：巨头宁可放弃固定席位费，也要先把公共部门圈进来。但采购老手都清楚，免月费不等于总账便宜。原文没写折扣期限和基准单价，一旦用量涨起来，账单一样猛。建议签合同时把席位费和用量拆开算，提前谈好封顶线。"
-    },
-    {
-      "tag": "SaaS入口",
-      "title": "三大营收流程接入ChatGPT插件",
-      "metric_highlight": "3类工作流",
+      "tag": "Joule",
+      "title": "Joule落地电商弃单预测",
+      "metric_highlight": "2211本地版",
       "is_deep_dive": false,
-      "summary": "双方升级插件，把Salesforce销售、营销与营收运营流程接入ChatGPT和dots。",
-      "source": "OpenAI News",
-      "url": "https://openai.com/index/expanding-our-salesforce-partnership",
+      "summary": "本地Commerce 2211借助Joule准备数据并训模型，输出弃单风险看板。",
+      "source": "SAP Community - Technology",
+      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/building-a-cart-abandonment-prediction-model-in-sap-commerce-cloud-with-sap/ba-p/14550681",
       "key_points": [
-        "通过更新后的插件，打通销售、营销与营收运营三大流程",
-        "统一接入ChatGPT及dots，强化对话端业务操作入口"
+        "利用SAP Joule生成并准备机器学习训练数据。",
+        "基于本地Commerce 2211完成模型训练。",
+        "串起HAC脚本至Streamlit风险看板。"
       ],
-      "impact": "前台CRM率先把操作塞进AI对话入口，若ERP权限治理滞后，易出现数据孤岛与绕过风险。",
-      "actionable_takeaway": "排查自家CRM与ERP接口边界，测试外部AI插件调用时的角色权限与审计留痕。",
-      "article_body": "OpenAI与Salesforce宣布扩大合作，意在将传统SaaS界面操作前移至通用AI窗口。这凸显企业软件竞争正转向业务默认入口争夺。",
-      "spoken_script": "Salesforce联手OpenAI更新插件，把销售、营销和营收运营流程搬进ChatGPT和dots。前台CRM已在抢AI对话入口，做ERP集成的同行得盯紧权限映射与审计留痕，别让插件绕开审批。"
-    },
-    {
-      "tag": "安全智能体",
-      "title": "NightFalcon护航复杂业务流",
-      "metric_highlight": "业务+安全",
-      "is_deep_dive": false,
-      "summary": "Intuit联合OpenAI打造NightFalcon，结合业务语境自动调查并指引安全修复。",
-      "source": "OpenAI News",
-      "url": "https://openai.com/business/customer-stories/intuit",
-      "key_points": [
-        "融合Intuit业务上下文与OpenAI网络安全能力",
-        "聚焦复杂工作流安全，自动化完成调查与修复指引"
-      ],
-      "impact": "通用安全告警误报率高，结合业务语境能降噪，但需严防高敏业务上下文外泄与误操作。",
-      "actionable_takeaway": "排查告警时尝试挂载最小化业务日志，但自动修复动作务必保留人工审批闸门。",
-      "article_body": "Intuit与OpenAI合作构建NightFalcon，面向复杂业务链路推进智能排查。这反映出企业安全防护正转向理解业务语境，尚未披露误报率数据。",
-      "spoken_script": "Intuit也联手OpenAI做了NightFalcon，把自家业务上下文和网安能力揉一起，专门给复杂工作流做自动调查和修复指引。没业务语境的安全告警全靠猜。但敏感情境别乱喂，修复动作得留人工确认。"
-    },
-    {
-      "tag": "DevSecOps",
-      "title": "Daybreak嵌入日常安全测试",
-      "metric_highlight": "4项安全环节",
-      "is_deep_dive": false,
-      "summary": "GoDaddy借Daybreak加速代码审查、漏洞分诊、红队演练，并融入安全测试。",
-      "source": "OpenAI News",
-      "url": "https://openai.com/business/customer-stories/godaddy",
-      "key_points": [
-        "用于加速日常代码审查与漏洞分诊，减少人工积压",
-        "强化红队演练并将安全测试直接嵌入产品研发流程"
-      ],
-      "impact": "安全左移从口号落到流水线环节，但AI漏报与误报并存，仍不可替代传统合规扫描门禁。",
-      "actionable_takeaway": "在CI/CD里把AI安全审查先设为辅审建议层，与现有静态扫描结果做交叉校验。",
-      "article_body": "GoDaddy披露已将OpenAI Daybreak引入日常安全与研发流程。这表明AI安全工具正持续左移，但未披露具体检出率。",
-      "spoken_script": "GoDaddy把OpenAI的Daybreak嵌进日常研发安全：代码审查、漏洞分诊、红队演练、安全测试全用上。这比事后救火靠谱，但原文没给漏报率，别撤传统扫描，先在流水线当辅审员交叉校验。"
-    },
-    {
-      "tag": "模型治理",
-      "title": "OpenAI披露三层对齐评测方法",
-      "metric_highlight": "3层评测",
-      "is_deep_dive": false,
-      "summary": "OpenAI公布静态评测、训练及部署期监控与对抗审计三大对齐衡量路径及各自局限。",
-      "source": "OpenAI News",
-      "url": "https://openai.com/index/how-we-measure-alignment",
-      "key_points": [
-        "涵盖静态评测、训练与部署监控、对抗审计三类手段",
-        "明确指出每种评测方式能揭示什么以及各自盲区所在"
-      ],
-      "impact": "单项静态基准已不足以兜底上线风险，企业若只看发布前跑分，极易漏掉真实场景漂移。",
-      "actionable_takeaway": "给企业智能体补齐三道防线：上线前离线集、运行期日志监控、定期红队越权测试。",
-      "article_body": "OpenAI发文梳理模型对齐评估框架，直陈各类方法的能力边界。这提醒企业AI治理不能依赖单一清单，而需建立动态追踪与审计闭环。",
-      "spoken_script": "最后看OpenAI的对齐评测框架：静态评测、训练部署监控和对抗审计三管齐下，并坦承每种方法都有盲区。对甲方很有启发，上线前跑分不算完，记住，运行期日志监控和定期越权红队抽检才是真防线。"
+      "impact": "适合入门验证流程，但演示基于本地2211系统，生产环境仍需自行验证数据与性能。",
+      "actionable_takeaway": "可按该步骤搭本地POC练手，但切勿把Groovy测试脚本直接照搬到生产环境。",
+      "article_body": "SAP社区发布了一篇面向初学者的实战教程，展示如何在本地环境中借助SAP Joule推进机器学习建模，实现购物车弃单预测与风险可视化。",
+      "spoken_script": "SAP社区发了篇入门演示：在本地Commerce 2211用Joule备数据训模型，预测购物车弃单，串起HAC脚本和Streamlit看板。适合搭POC练手，注意它跑在本地，别照搬上生产。"
     }
   ],
-  "daily_insight": "AI正深入工程交付、采购定价、业务入口与安全防线；但案例普遍缺少成本与稳定性底账，企业落地须靠自测闭环。",
-  "video_hook": "三个月活压缩到两天，企业版还免月费？今天深挖两笔硬账：Codex提速账怎么核，公职采购半价怎么算，再拆四个安全与入口新动作。",
-  "mid_rehook": "账算完了，下面四条关于入口抢夺与安全的快讯更贴近实战。",
-  "video_outro": "今天六条串起一条主线：AI正从演示走进开发、采购与安全全链路，但公开案例普遍缺底账，落地还得靠验证。你们现在最卡在报价、权限，还是评测？评论区聊聊。",
-  "xhs_title": "3月活压至2天？AI落地缺这笔底账",
-  "xhs_titles": [
-    "3月活压至2天？AI落地缺这笔底账",
-    "免月费+用量半价，企业AI账怎么算",
-    "CRM抢AI入口，ERP该防哪3个坑"
+  "ai_items": [
+    {
+      "tag": "AI算力电网",
+      "title": "Meta270亿AI中心引发用电担忧",
+      "metric_highlight": "270亿美元",
+      "is_deep_dive": true,
+      "summary": "Meta路易斯安那270亿美元AI中心预计年耗电抵三个新奥尔良，电企拟建三座燃气电厂。",
+      "source": "The Verge AI",
+      "url": "https://www.theverge.com/report/1057753/ai-tech-data-center-influence-energy-electricity-grids",
+      "key_points": [
+        "项目总投资270亿美元，选址美国路易斯安那州乡村。",
+        "预计年用电量达到新奥尔良市全年用电量的三倍。",
+        "公用事业公司Entergy计划新建三座燃气电厂供电。"
+      ],
+      "impact": "巨型算力需求撞上传统电网与社区边界，电费上涨及建设扰民已引发当地强烈担忧。",
+      "actionable_takeaway": "规划AI算力与私有化部署时，把电力供给、电价波动及能源成本提前纳入预算。",
+      "article_body": "Meta拟在路易斯安那乡村建设的AI数据中心，将算力扩张与传统电网承载力的矛盾推至台前。由于新增用电规模远超常规负荷，当地农耕家庭早在2月便对电费上涨与生活被打乱表示紧张，外媒复盘直言，真正的变数远未结束。",
+      "spoken_script": "Meta砸270亿美元在路易斯安那乡村建AI中心，预计年耗电抵新奥尔良市全年三倍。为此当地电企Entergy计划新建三座燃气电厂，周边农耕居民直呼非常紧张，担心电费上涨和施工扰民。外媒说真正的变数还在后头。这也给咱们提个醒：算力扩张拼到底不只是芯片，更是电网承载和能源成本，企业做AI中长期预算，务必把能耗和电价风险提前留足余量。"
+    },
+    {
+      "tag": "行业盘点",
+      "title": "AI项目阵亡榜点名两巨头",
+      "metric_highlight": "AI阵亡榜",
+      "is_deep_dive": false,
+      "summary": "外媒整理AI项目淘汰清单，点名苹果延期Siri AI与OpenAI混乱发布。",
+      "source": "TechCrunch AI",
+      "url": "https://techcrunch.com/2026/12/31/the-ai-graveyard-a-running-list-of-projects-and-startups-that-didnt-make-it",
+      "key_points": [
+        "持续追踪关停或未达预期的AI项目与初创公司。",
+        "苹果Siri AI因反复延期被纳入清单作为样本。",
+        "OpenAI混乱的超级应用发布同样位列其中。"
+      ],
+      "impact": "巨头同样面临AI产品翻车与延期，仅靠概念发布难以跨越实际体验和交付门槛。",
+      "actionable_takeaway": "选型企业AI产品时，别轻信发布会演示，务必以可用性和延期预案为准。",
+      "article_body": "年末之际，TechCrunch推出持续更新的“AI坟墓”专题，记录在竞争中关停或表现不及预期的产品与初创公司，凸显行业从概念狂热转向现实淘汰。",
+      "spoken_script": "外媒年底拉了份AI坟墓清单，专门记录关停或未达预期的项目。里头点名了苹果反复延期的Siri AI，还有OpenAI混乱的超级应用发布。连巨头都在AI上栽跟头，选型别光看发布会，多留兜底预案。"
+    },
+    {
+      "tag": "安全运行时",
+      "title": "OpenAI携思科开源Shirudo",
+      "metric_highlight": "Linux开源",
+      "is_deep_dive": false,
+      "summary": "OpenAI与Cisco开源Linux运行时Shirudo，护航系统打补丁期间安全。",
+      "source": "OpenAI News",
+      "url": "https://openai.com/index/introducing-shirudo",
+      "key_points": [
+        "OpenAI与Cisco联合发布开源运行时。",
+        "专注保护团队推送补丁期间仍在运行的Linux系统。"
+      ],
+      "impact": "直击生产环境热修复窗口期的安全空白，有望降低运维团队打补丁时的中断焦虑。",
+      "actionable_takeaway": "建议运维和安全团队评估Shirudo源码与适用场景，排查自身补丁窗口防护盲区。",
+      "article_body": "企业基础架构长期面临打补丁期间的防护空窗难题。OpenAI与Cisco联合切入Linux底层运行时赛道，以开源方式为运维团队补上系统升级过程中的安全短板。",
+      "spoken_script": "OpenAI和Cisco联手开源了个叫Shirudo的Linux运行时，专门在团队打补丁时保护正在跑的系统。补丁窗口向来容易出事，运维团队可以先去看看源码，评估能不能补上自家生产环境的防护盲区。"
+    },
+    {
+      "tag": "客服Agent",
+      "title": "30天接管50%客服靠模型分工",
+      "metric_highlight": "30天50%",
+      "is_deep_dive": false,
+      "summary": "Richpanel帮企业30天自动化50%客服，并用GPT-6系列按流程与对话拆解分工。",
+      "source": "OpenAI News",
+      "url": "https://openai.com/business/customer-stories/richpanel-ai-customer-support",
+      "key_points": [
+        "Richpanel助企业在30天内自动化处理50%客服。",
+        "Astra与6.1 Sol负责配置工具与流程。",
+        "GPT-6 Luna专门承担与客户的前端对话交互。"
+      ],
+      "impact": "打破单一大模型包打天下的思路，按工具编排与对话分层调用正成落地主流。",
+      "actionable_takeaway": "搭建企业智能体时，按复杂流程规划与高频对话拆开选型，别硬套同一模型。",
+      "article_body": "在客服自动化实战中，Richpanel披露了一套多模型协同方案，验证了以差异化能力匹配业务环节的路径，在短周期内实现半数客服支持的自动化处理。",
+      "spoken_script": "Richpanel帮企业30天自动化50%客服，招数挺实在：不靠单模型硬扛。它用GPT-6 Astra和6.1 Sol配工具流程，用GPT-6 Luna专管对话。搭智能体别一把梭，按规划和对话拆开选。"
+    }
   ],
-  "xhs_content": "这波企业级AI动态，看热闹不如先核底账👇 1️⃣ Sierra用Codex把3月活压至2天，未披露人数与返工账，核心ERP别盲套。 2️⃣ 加州公职ChatGPT企业版免月费+用量半价，签约记得谈封顶价。 3️⃣ Salesforce升级插件将销售、营销、营收运营接入ChatGPT与dots，ERP要防权限绕行。 4️⃣ Intuit推NightFalcon、GoDaddy嵌Daybreak，安全正往业务语境和研发左移。 5️⃣ OpenAI直陈三层评测均有盲区，上线跑分不算完。 你们团队目前最卡报价、权限治理还是评测验收？评论区聊聊~ #SAP顾问 #企业级AI #ERP架构 #AI落地 #安全治理 #数字化实践",
-  "channels_caption": "3个月活压缩到2天、企业版免月费还打五折，背后藏着哪些未写明的代价？本期拆解6条交付、定价与安全新动向。点击下方公众号卡片查看完整图文与原文信源。 #企业级AI #SAP架构 #AI落地 #IT运维",
-  "wechat_title": "3月工期缩至2天、免月费半价：企业AI如何核清底账",
-  "wechat_summary": "本期聚焦全球AI六条企业级新动向：交付提速与免月费折扣背后缺少底账披露，CRM抢占对话入口与三层安全评测正重塑IT治理边界。"
+  "daily_insight": "从270亿算力用电争议到ERP底账核查，2027年AI淘汰赛不再比谁讲故事，比谁算得清电力、安全与业务账。",
+  "video_hook": "年耗电抵三个新奥尔良！另一边重复定价争议减半，整体比例却停在10%。今天拆透算力电网与ERP底账两条硬货，后半场还有四条新快讯。",
+  "mid_rehook": "重头戏聊完，下半场看哪些AI项目凉了、哪招真省人。",
+  "video_outro": "今天六条线索都指向同一件事：AI拼的不再是吹牛，而是底账、电力、安全补丁和清晰分工。你在项目里上线AI智能体前，最先核查哪一层业务数据？评论区聊聊。",
+  "xhs_title": "耗电抵三个新奥尔良！AI预算别漏它",
+  "xhs_titles": [
+    "耗电抵三个新奥尔良！AI预算别漏它",
+    "重复争议减半仍占10%，敢扩围吗",
+    "30天省一半客服！看懂多模型分工"
+  ],
+  "xhs_content": "开年6条AI信号，全在算真账👇 ① Meta路易斯安那270亿美元AI中心年耗电抵三个新奥尔良，拟建3座燃气电厂。 ② S/4HANA公有云5000欧争议减半但比例仍10%，扩围11个团队前先审底账。 ③ 本地Commerce 2211用Joule备数据跑通弃单预测。 ④ 外媒AI坟墓榜点名苹果延期Siri AI与OpenAI超级应用混乱发布。 ⑤ OpenAI与思科开源Shirudo护航Linux打补丁。 ⑥ Richpanel分层用GPT-6，30天自动化50%客服。你在企业里推AI前，最先卡在底账数据、电力成本还是安全？ #SAP #企业级AI #ERP #AI智能体 #IT架构",
+  "channels_caption": "270亿AI中心耗电抵三个新奥尔良，ERP争议减半仍卡10%！点击下方公众号卡片查看完整图文与参考信源。 #SAP #企业级AI #IT架构 #AI智能体",
+  "wechat_title": "算力耗电撞上电网、ERP争议卡在10%：AI开年算硬账",
+  "wechat_summary": "2027年开年六条动态指向同一信号：AI比拼正从发布会概念退回电网承压、ERP底账质量、补丁窗口安全与多模型分工的硬账本。"
 }
