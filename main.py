@@ -12,6 +12,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import shutil
 import sys
@@ -20,7 +21,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from src.fetcher import NewsFetcher
+from src.fetcher import NewsFetcher, fetch_single_article
 from src.models import DailyBriefing
 from src.notifier import dispatch_notifications
 from src.renderer import (
@@ -31,7 +32,13 @@ from src.renderer import (
     render_xhs_preview,
     render_xhs_slides,
 )
-from src.summarizer import get_mock_briefing, save_briefing, summarize_news
+from src.summarizer import (
+    audit_briefing_quality,
+    get_mock_briefing,
+    save_briefing,
+    summarize_news,
+    summarize_single_article,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "config" / "sources.json"
@@ -133,6 +140,12 @@ def parse_args() -> argparse.Namespace:
         type=str,
         default=None,
         help="配合 --test-tts 使用，自定义要试听的中文/中英混排测试台词。",
+    )
+    parser.add_argument(
+        "--test-url",
+        type=str,
+        default=None,
+        help="单篇文章抽取回归测试：抓取指定 URL（优先命中 RSS 全文）并调用 Gemini 按 V2 铁律输出单条 JSON。",
     )
     parser.add_argument(
         "--sync-latest",
@@ -257,6 +270,24 @@ def main() -> int:
     date_folder = target_date.strftime("%Y-%m-%d")
     output_dir = OUTPUT_ROOT / date_folder
 
+    if args.test_url:
+        logger.info("运行模式: --test-url（单篇文章 V2 精度抽取回归测试）")
+        article = fetch_single_article(args.test_url, sources_path=CONFIG_PATH)
+        print("\n=== 抓取原文信息 ===")
+        print(f"标题     : {article.title}")
+        print(f"来源     : {article.source}")
+        print(f"清洗长度 : {len(article.summary)} 字符")
+        print(f"链接     : {article.url}")
+        item = summarize_single_article(
+            article,
+            target_date=target_date,
+            model=args.model,
+            is_deep_dive=True,
+        )
+        print("\n=== V2 单篇抽取 JSON 结果 ===")
+        print(json.dumps(item.model_dump(mode="json"), ensure_ascii=False, indent=2))
+        return 0
+
     if args.render_wechat_only:
         briefing_path = output_dir / "briefing.json"
         if not briefing_path.exists():
@@ -317,6 +348,7 @@ def main() -> int:
     if args.mock:
         logger.info("运行模式: --mock（跳过 RSS 抓取与 Gemini API 调用）")
         briefing = get_mock_briefing(target_date)
+        audit_briefing_quality(briefing)
     else:
         logger.info(
             "运行模式: 完整流程（三层防重: %s）",

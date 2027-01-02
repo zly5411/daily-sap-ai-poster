@@ -121,16 +121,54 @@ def is_sap_ai_related(article: NewsArticle) -> bool:
     return False
 
 
-def clean_html(raw_text: str, max_length: int = 3000) -> str:
-    """Strip HTML tags, unescape entities, collapse whitespace, and truncate cleanly."""
+ARTICLE_MAX_CHARS = 3600
+ARTICLE_HEAD_CHARS = 2800
+ARTICLE_TAIL_CHARS = 800
+HEAD_TAIL_SEPARATOR = "\n[...中段略...]\n"
+
+_NOISE_BLOCK_RE = re.compile(
+    r"<!--.*?-->|"
+    r"<(?P<tag>script|style|noscript|svg|nav|header|footer|aside|form|iframe)\b[^>]*>.*?</(?P=tag)>",
+    flags=re.IGNORECASE | re.DOTALL,
+)
+_RSS_BOILERPLATE_TAIL_RE = re.compile(
+    r"(?:\s*(?:The post .+? appeared first on .+?\.|Read the full article at .+?\.|"
+    r"Continue reading .+?\.|Subscribe to the SAP News Center .+?Sign up (?:now|today)\.?|"
+    r"Get the latest SAP news delivered to your inbox .+?Sign up for our newsletter\.?|"
+    r"Subscribe to .+? newsletter\.?))+\s*$",
+    flags=re.IGNORECASE,
+)
+
+
+def clean_html(
+    raw_text: str,
+    max_length: int = ARTICLE_MAX_CHARS,
+    *,
+    head_tail: bool = True,
+    head_length: int = ARTICLE_HEAD_CHARS,
+    tail_length: int = ARTICLE_TAIL_CHARS,
+) -> str:
+    """Strip nav/script/footer noise and HTML tags, then keep head+tail for long articles (>3600 chars)."""
     if not raw_text:
         return ""
-    text = re.sub(r"<[^>]+>", " ", raw_text)
+    text = _NOISE_BLOCK_RE.sub(" ", raw_text)
+    text = re.sub(r"<[^>]+>", " ", text)
     text = unescape(text)
     text = re.sub(r"\s+", " ", text).strip()
-    if len(text) > max_length:
-        return text[: max_length - 1].rstrip() + "…"
-    return text
+    text = _RSS_BOILERPLATE_TAIL_RE.sub("", text).strip()
+
+    if len(text) <= max_length:
+        return text
+
+    if head_tail and max_length >= 600:
+        eff_head = min(head_length, max_length)
+        eff_tail = min(tail_length, max(0, max_length - eff_head))
+        if eff_tail > 0 and len(text) > eff_head + eff_tail:
+            head_part = text[:eff_head].rstrip()
+            tail_part = text[-eff_tail:].lstrip()
+            return f"{head_part}{HEAD_TAIL_SEPARATOR}{tail_part}"
+
+    return text[: max_length - 1].rstrip() + "…"
 
 
 def normalize_url(url: str) -> str:
@@ -601,7 +639,7 @@ class RSSNewsProvider(NewsSourceProvider):
 
         results: list[NewsArticle] = []
         for entry in parsed.entries:
-            title = clean_html(str(entry.get("title", "")), max_length=220)
+            title = clean_html(str(entry.get("title", "")), max_length=220, head_tail=False)
             link = normalize_url(str(entry.get("link", "")))
             if not title or not link:
                 continue
@@ -622,13 +660,70 @@ class RSSNewsProvider(NewsSourceProvider):
                     url=link,
                     source=name,
                     category=category,
-                    summary=clean_html(chosen_text, max_length=3000),
+                    summary=clean_html(
+                        chosen_text,
+                        max_length=ARTICLE_MAX_CHARS,
+                        head_tail=True,
+                        head_length=ARTICLE_HEAD_CHARS,
+                        tail_length=ARTICLE_TAIL_CHARS,
+                    ),
                     published_at=_parse_entry_datetime(entry),
                 )
             )
 
         logger.info("[%s] 抓取成功，获取 %d 条原始条目", name, len(results))
         return results
+
+
+def fetch_single_article(
+    target_url: str,
+    *,
+    sources_path: Path | None = None,
+    category: Literal["sap", "ai"] = "sap",
+    timeout_seconds: float = 15.0,
+) -> NewsArticle:
+    """Fetch a single article for regression testing (checks configured RSS feeds first, then direct HTTP)."""
+    target_key = url_dedup_key(target_url)
+    norm_target = normalize_url(target_url)
+
+    # 1. Search configured RSS feeds first (cleanly avoids web WAF 403 on SAP Community pages)
+    if sources_path and sources_path.exists():
+        cfg = json.loads(sources_path.read_text(encoding="utf-8"))
+        rss_provider = RSSNewsProvider(cfg, timeout_seconds=timeout_seconds)
+        for cat in (category, "ai" if category == "sap" else "sap"):
+            for art in rss_provider.fetch(cat):  # type: ignore[arg-type]
+                if url_dedup_key(art.url) == target_key:
+                    logger.info("在 RSS 源 [%s] 精准命中目标文章: %s (%d 字符)", art.source, art.title, len(art.summary))
+                    return art
+
+    # 2. Fallback to direct HTTP GET + noise-stripped head-tail clean_html
+    headers = {
+        "User-Agent": DEFAULT_USER_AGENT,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    }
+    with httpx.Client(timeout=timeout_seconds, headers=headers, follow_redirects=True) as client:
+        resp = client.get(norm_target)
+        resp.raise_for_status()
+        html_text = resp.text
+
+    title_match = re.search(r"<title[^>]*>(.*?)</title>", html_text, flags=re.IGNORECASE | re.DOTALL)
+    title = clean_html(title_match.group(1), max_length=220, head_tail=False) if title_match else norm_target
+    body = clean_html(
+        html_text,
+        max_length=ARTICLE_MAX_CHARS,
+        head_tail=True,
+        head_length=ARTICLE_HEAD_CHARS,
+        tail_length=ARTICLE_TAIL_CHARS,
+    )
+    host = urlparse(norm_target).netloc or "Direct Fetch"
+    return NewsArticle(
+        title=title,
+        url=norm_target,
+        source=host,
+        category=category,
+        summary=body,
+        published_at=datetime.now(timezone.utc),
+    )
 
 
 class BraveSearchNewsProvider(NewsSourceProvider):

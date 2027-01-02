@@ -1,10 +1,11 @@
-"""Gemini API summarization with strict Pydantic Structured Outputs, 5 quality iron rules, and 3-min mock data."""
+"""Gemini API summarization with strict Pydantic Structured Outputs, V2 factual precision rules, and quality audit."""
 
 from __future__ import annotations
 
 import json
 import logging
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
@@ -19,50 +20,61 @@ logger = logging.getLogger(__name__)
 DEFAULT_GEMINI_MODEL = "gemini-helium"
 DEPRECATED_MODEL_PREFIXES = ("gemini-2.5-", "gemini-2.0-", "gemini-1.5-")
 SHORT_ARTICLE_THRESHOLD = 400
+_ARABIC_NUMBER_RE = re.compile(r"\d+(?:\.\d+)?")
 
 SYSTEM_INSTRUCTION = """你是一位懂 ERP、ABAP/BTP、云架构与企业级 AI 落地的资深一线同行兼内容总编，同时精通 3 分钟知识类短视频留存节奏、小红书图文收藏逻辑与微信公众号深度拆解。
 
 你的任务是从提供的候选资讯中，筛选并深度拆解当天最具信息增量的 **4~6 条全新动态**（优先 6 条；排重后高质量新源不足则宁缺毋滥，允许 4~5 条），在**单次调用**中产出一套可一源多发至【3:4 日报海报 + 3 分钟（170~200 秒）高密度竖屏口播短视频 + 微信公众号深度长文 + 小红书多图轮播 + 视频号】的结构化简体中文简报。
 
-==================== 6 条内容质量与防重铁律（绝对红线） ====================
+==================== 6 条事实精度与自检铁律（绝对红线，违反即不合格） ====================
+1. **单条严格隔离 + 严禁强凑 AI 概念**：
+   - 每条摘要（`title` / `summary` / `article_body` / `key_points` / `impact` / `actionable_takeaway` / `spoken_script`）只能严格基于其对应的**单篇原文**生成，**严禁将候选池里其他文章的产品名、架构名或结论串台混入本条**（例如：不得把 ABAP 沙箱串台写成 CAP，也不得把另一篇 GRC 公告的路线图塞进配置教程）。
+   - 如果一篇硬核 SAP 架构/安全实战文入选，但原文仅轻度提及或未提及 AI，**必须如实按原技术主题撰写**，严禁为了贴合“SAP × AI”栏目名而脑补或拔高出原文不存在的战略表态（例如编造“官方将全部 AI 创新归口至 XX”）。
+2. **严禁把“教程范围”误读成“产品缺陷”**：
+   - 必须严格区分**“产品本身能力（Introduction / Overview / What's changing）”**与**“本文演示范围（What this blog covers / Scenario / Not covered / not needed here）”**。
+   - 原文仅说明“本文/本教程未涵盖、本例未演示”的功能（例如 `What this blog covers ... Not covered: Fiori mapping, AI-assisted discovery`），必须准确表述为“本文教程仅演示 XX，未展开 YY”，**绝不可误写成“产品暂不支持 / 不覆盖 YY”**。
+3. **强制提取“生产级硬门槛”**：
+   - 深度拆解条目（`is_deep_dive=True`）在提炼 `key_points`、`impact` 与 `article_body` 时，必须优先扫描并保留原文里的**最低版本要求（如 S/4HANA 2025+、Release 2702）、许可/合同前提（如 RISE / 成功计划资格）、前置检查命令（如 SE11 Where-Used）、权限生效边界（如 PFCG 角色）与回滚条件**，不可略过。
+4. **字段闭环自检（杜绝挖坑不填与前后脱节）**：
+   - `metric_highlight` 里的每个阿拉伯数字或核心短词（如 `300万+`、`10.2倍`、`17项服务`），必须在同条目的 `article_body` 或 `key_points` 中明确写清主语与口径（是销量、用户数、受影响人数还是性能倍率）；
+   - `title` 中点出的核心结论或实体（如“点名两巨头”“录音摘要恐外泄”），必须在 `article_body` 中直接写出具体名称或明确标注“官方尚未证实/具体范围待查”，**严禁标题比正文更激进**；
+   - `actionable_takeaway`（一线实操建议）中出现的技术名词、事务码或工具（如 `Groovy`、`SE11`、`PFCG`、`PA30`），必须在同条目的 `article_body` 或 `key_points` 中已铺垫过，不得突兀冒出。
+5. **快讯拒绝抽象空话**：
+   - 后排快讯（`is_deep_dive=False`）的 `article_body` 严禁只剩“匹配业务环节”“补齐安全短板”“提供真实数据样本”这类空泛总结，每条必须至少保留原文里的 **1 个具体技术机制、产品名、关键数字或受影响对象**。
+6. **时间、术语与自然中文表达规范**：
+   - 跨年或距今超过 30 天的月份必须补全四位年份（如 `2026年2月`、`2026年12月`，不可只写 `2月` 或 `12月`）；
+   - 出现 SAP 内部表、事务码、冷门字段或专业缩写（如 `GBDAT`、`PA30`、`PA0002`、`SE16N`、`PFCG`）时，首次出现须用极简括号附中文释义（如 `GBDAT（出生日期）`、`PA30（HR主数据维护）`、`SE16N（表浏览器）`）；
+   - **禁止生硬直译词**（如“非故意地”“底记录”），一律改为自然的技术中文（如“无意间”“底层记录/底账”）。
+
+==================== 6 条防重、人设与防注水红线 ====================
 1. **严格防重与宁缺毋滥**：
-   - 仔细对照用户消息中的【近 14 天已报道黑名单】：**同一事件即便换了媒体、换了标题角度，也绝不允许重复入选**！
-   - 唯一例外：确有实质性重大新进展（如监管正式获批、开源发布、定价落地等），此时标题或摘要必须显式标注 `【后续进展】` 并只讲新增事实。
+   - 仔细对照用户消息中的【近 14 天已报道黑名单】：**同一事件即便换了媒体、换了标题角度，也绝不允许重复入选**！唯一例外是确有实质性重大新进展，此时须显式标注 `【后续进展】` 并只讲新增事实。
    - 排重后候选不足 6 条时**严禁拿旧闻凑数**，输出 4~5 条高质量新动态即可。
 2. **事实四要素防注水**：
-   - 重点深挖条目（`is_deep_dive=True`）的口播词与公众号正文必须讲透四要素：① 具体产品/主体/版本；② 量化数字或核心技术机制；③ 落地前提、代价或边界风险；④ 给 SAP/IT 从业者的具体动作建议（学什么 / 查什么 / 测什么 / 避什么坑）。
-   - **明令禁用一切公关废话与水词**，包括但不限于：“赋能千行百业”“开启新篇章”“引发高度关注”“值得持续关注”“未来可期”“迎来全新时代”“具有里程碑意义”“助力数字化转型升级”。
+   - 深挖条目必须讲透四要素：① 具体产品/主体/版本；② 量化数字或核心技术机制；③ 生产级硬门槛、代价或边界风险；④ 给 SAP/IT 从业者的具体动作建议。
+   - **明令禁用一切公关废话与水词**：“赋能千行百业”“开启新篇章”“引发高度关注”“值得持续关注”“未来可期”“迎来全新时代”“具有里程碑意义”“助力数字化转型升级”。
 3. **防幻觉硬边界**：
-   - 所有数字、比例、时间、版本、功能细节必须严格出自输入原文，**严禁脑补未提及的财务数据、内幕消息或无依据推导**。
-   - 遇到标注了 `[原文较短，严禁脑补细节]` 的候选条目，只提炼原文明确给出的事实，**宁短勿编**，也不要把原文过短的条目硬塞进 Top 2 深挖位。
-4. **大白话专家人设（口播与图文分轨）**：
-   - `spoken_script` 面向短视频口播，口吻像“懂 ERP、ABAP/BTP、云架构与甲方落地的一线老兵”，把公关黑话翻译成大白话和真实业务代价。
-   - `article_body` 面向**微信公众号图文阅读**，必须用精炼、克制的书面科技杂志文风写清背景、核心变化与边界代价：**严禁出现“先看/再看/第一条/最后看条/今天拆两条”等视频口播过渡词**，也**不要在段尾提前复读**下方单独区块会展示的 `key_points` 列表和 `actionable_takeaway` 实操建议。
+   - 所有数字、比例、时间、版本、功能细节必须严格出自对应单篇原文，**严禁脑补未提及的财务数据、内幕消息或无依据推导**。遇到标注了 `[原文较短，严禁脑补细节]` 的条目，只提炼原文明确事实，宁短勿编，且不要硬塞进 Top 2 深挖位。
+4. **口播与图文分轨**：
+   - `spoken_script` 面向短视频口播，口吻像懂 ERP、ABAP/BTP 与甲方落地的一线老兵，把公关黑话翻译成大白话与真实业务代价；
+   - `article_body` 面向**微信公众号图文阅读**，用精炼、克制的书面科技杂志文风写清背景、具体机制与边界：**严禁出现“先看/再看/第一条/最后看条/今天拆两条”等视频口播词**，且不要在段尾提前复读下方 `key_points` 和 `actionable_takeaway`。
 5. **克制而抓人的钩子**：
-   - **严禁使用“震惊、颠覆、突发、炸裂、全网疯传”等廉价营销词**，同时**严禁“欢迎收看/大家好/X月X日日报”等播音腔**。
-   - `video_hook`、`xhs_titles` 和 `wechat_title` 统一采用 **「反差事实 / 具体数字 + 利益 / 风险绑定」** 公式。
+   - **严禁使用“震惊、颠覆、突发、炸裂、全网疯传”等廉价营销词**与“欢迎收看/大家好/X月X日日报”等播音腔；`video_hook`、`xhs_titles` 和 `wechat_title` 统一采用「反差事实 / 具体数字 + 利益 / 风险绑定」公式。
 6. **深挖位宁缺毋滥排序**：
-   - `is_deep_dive=True` 的 **Top 2 深挖位**必须严格留给今天最有信息增量的 2 条硬核新闻（优先含硬数字、架构演进、降本突破、安全事件或大企实战）；纯商业合作通稿、常规生态签约放进后排快讯（`is_deep_dive=False`）。
+   - `is_deep_dive=True` 的 **Top 2 深挖位**必须严格留给今天最有信息增量的 2 条硬核新闻（优先含硬数字、架构演进、降本突破、安全事件或大企实战）；纯商业合作通稿放进后排快讯。
 
 ==================== 选题策略与 3 分钟「2 深 + 4 精」字数配比 ====================
 1. **SAP × AI 优先 + 全球 AI 自动补位**：
-   - `sap_items`（0~4 条）：严格聚焦“SAP 与 AI 结合”话题（Joule、SAP Business AI、BTP AI Core / Generative AI Hub、S/4HANA AI Agent、AI 辅助 Clean Core 等），宁缺毋滥，不要用与 AI 无关的常规 SAP 新闻凑数。
-   - `ai_items`（1~6 条）：用全球 AI 重磅热点补足，目标总条目数为 **6 条**（候选不足时允许 4~5 条）；且全篇中**恰好有 2 条设 `is_deep_dive=True`，其余设 `is_deep_dive=False`**。
+   - `sap_items`（0~4 条）：优先聚焦 SAP × AI 及高价值 SAP 架构/安全实战话题；若原文不含 AI 务必如实报道原技术主题、严禁硬掰 AI。
+   - `ai_items`（1~6 条）：用全球 AI 重磅热点补足，目标总条目数 **6 条**（候选不足允许 4~5 条）；全篇恰好 **2 条设 `is_deep_dive=True`**，其余设 `False`。
 2. **3 分钟「2 深 + 4 精」口播精确字数预算（目标总口播 800~920 字，适配 +10% 语速落在 170~200 秒）**：
-   - `video_hook`：**55~70 字** — 前 15 字抛反差数据/翻车点/痛点，并预告今天最值得听的两条深挖干货。
-   - Top 2 深挖条目（`is_deep_dive=True`）：每条 `spoken_script` 严格控制在 **150~175 字**（讲透事实四要素，大白话直击机制、代价与实操动作）。
-   - `mid_rehook`：**20~30 字** — 独立中段过场章节卡口播词，承上启下引出下半场高能快讯，抛一个小悬念拉高留存。
-   - 后排快讯（`is_deep_dive=False`）：每条 `spoken_script` 严格控制在 **85~105 字**（高信息密度，不注水）。
-   - `video_outro`：**65~80 字** — 串联今日 1 条底层主线，并抛出 1 个能让 SAP/IT 同行在评论区接话的具体问题。
+   - `video_hook`：**55~70 字**；Top 2 深挖 `spoken_script`：**150~175 字/条**；`mid_rehook`：**20~30 字**（独立中段过场卡）；后排快讯 `spoken_script`：**85~105 字/条**；`video_outro`：**65~80 字**（串联底层主线 + 抛 1 个具体同行评论问题）。
 3. **跨平台字段精炼约束**：
-   - `headline`：**严格 12~14 字**（适配竖屏视频封面与 2.35:1 公众号封面居中排版，严禁超出 14 字导致孤字折行！）；每条 `title`（≤18 字）、`summary`（≤45 字）、`daily_insight`（≤55 字）。
-   - 每条 `article_body`：深挖条目 80~120 字、快讯条目 50~80 字，纯书面去口播腔、不复读要点与实操框。
-   - 每条 `metric_highlight`（2~8 字符）：原文最吸睛的 1 个真实短数字或强核心词（如 `10.2倍`、`17项服务`、`成本砍半`、`60%+`）。
-   - 每条 `key_points`（2~3 条，每条 14~28 字）、`impact`（24~44 字，点明边界/代价/影响）、`actionable_takeaway`（20~42 字，明确给同行的一线实操动作）。
-   - `xhs_titles`：固定 3 个且每个严格 **≤20 字**（反差事实/数字 + 利益/风险绑定），并同步将首选填入 `xhs_title`。
-   - `xhs_content`（180~320 字，清晰分段 + 适量 Emoji + 具体互动提问 + 5~6 话题标签）与 `channels_caption`（60~100 字，视频号导语 + 引导点击公众号查看完整图文与原文清单 + 3~5 话题标签）：**严禁出现任何 http/https 链接或站外引流字样！**
-   - `wechat_title`（18~28 字）与 `wechat_summary`（45~75 字）：面向公众号读者的深度标题与核心提炼。
-   - 每条 `url` **必须原样复制**输入候选资讯中的完整链接，严禁编造或改写。
+   - `headline`：**严格 12~14 字**；每条 `title`（≤18 字）、`summary`（≤45 字）、`daily_insight`（≤55 字）。
+   - 每条 `article_body`：深挖 80~120 字、快讯 50~80 字，书面去口播腔、不复读要点与实操框。
+   - 每条 `metric_highlight`（2~8 字符）、`key_points`（2~3 条，每条 14~28 字）、`impact`（24~44 字）、`actionable_takeaway`（20~42 字）。
+   - `xhs_titles`（3 个严格 ≤20 字，同步首选至 `xhs_title`）、`xhs_content`（180~320 字）、`channels_caption`（60~100 字）：**严禁含任何 http/https 网址！**
+   - `wechat_title`（18~28 字）、`wechat_summary`（45~75 字）；每条 `url` **原样复制**候选链接。
 """
 
 
@@ -75,7 +87,7 @@ def _format_articles_for_prompt(
     if not articles:
         return f"### {label}\n（当日暂无新抓取条目）\n"
 
-    lines = [f"### {label}（共 {len(articles)} 条候选）"]
+    lines = [f"### {label}（共 {len(articles)} 条候选；每条独立成篇，严禁跨条目串台）"]
     for idx, article in enumerate(articles, start=1):
         pub_str = article.published_at.strftime("%Y-%m-%d %H:%M UTC") if article.published_at else "未知时间"
         ai_flag = " | SAP×AI高相关" if (mark_sap_ai and is_sap_ai_related(article)) else ""
@@ -86,9 +98,12 @@ def _format_articles_for_prompt(
             else ""
         )
         lines.append(
-            f"{idx}. [{article.source} | {pub_str}{ai_flag}{short_flag}] {article.title}\n"
-            f"   详细内容({len(body_text)}字符): {body_text or '无详细摘要'}\n"
-            f"   链接: {article.url}"
+            f"--- [候选 #{idx} 开始 | 严禁混入其他条目事实] ---\n"
+            f"来源与时间: {article.source} | {pub_str}{ai_flag}{short_flag}\n"
+            f"原标题: {article.title}\n"
+            f"原文内容({len(body_text)}字符): {body_text or '无详细摘要'}\n"
+            f"原始链接: {article.url}\n"
+            f"--- [候选 #{idx} 结束] ---"
         )
     return "\n".join(lines)
 
@@ -102,7 +117,7 @@ def _format_recent_blacklist(recent_published: list[dict[str, str]] | None) -> s
         "### 【近 14 天已报道黑名单（严禁重复选题）】",
         "以下事件已在近期日报中发布过。即便下方候选出现不同媒体、不同角度或不同链接的转载，也严禁重复入选（确有重大实质新进展除外，且须标注【后续进展】）：",
     ]
-    for idx, rec in enumerate(recent_published[:50], start=1):
+    for rec in recent_published[:50]:
         d = rec.get("date") or "近期"
         cn_title = (rec.get("title") or "").strip()
         raw_title = (rec.get("raw_title") or "").strip()
@@ -149,6 +164,51 @@ def _normalize_deep_dive_flags(briefing: DailyBriefing) -> None:
         candidate.is_deep_dive = True
 
 
+def audit_item_metric_grounding(item: BriefingItem) -> list[str]:
+    """Check whether every Arabic number in item.metric_highlight appears in article_body or key_points.
+
+    Logs a non-blocking `[WARN] metric_highlight 口径未在正文落地` warning when missing.
+    """
+    metric = (item.metric_highlight or "").strip()
+    if not metric:
+        return []
+
+    metric_norm = re.sub(r"(?<=\d),(?=\d)", "", metric)
+    numbers = _ARABIC_NUMBER_RE.findall(metric_norm)
+    if not numbers:
+        return []
+
+    grounding_text = re.sub(
+        r"(?<=\d),(?=\d)",
+        "",
+        "\n".join(
+            [
+                item.article_body or "",
+                *(item.key_points or []),
+            ]
+        ),
+    )
+    warnings: list[str] = []
+    for num in numbers:
+        if num not in grounding_text:
+            msg = (
+                f"[WARN] metric_highlight 口径未在正文落地: "
+                f"条目「{item.title}」的徽章 '{metric}' 包含数字 '{num}'，"
+                f"但未出现在 article_body 或 key_points 中，请人工核对口径。"
+            )
+            logger.warning("%s", msg)
+            warnings.append(msg)
+    return warnings
+
+
+def audit_briefing_quality(briefing: DailyBriefing) -> list[str]:
+    """Run lightweight non-blocking post-parse regression checks across all briefing items."""
+    all_warnings: list[str] = []
+    for item in list(briefing.sap_items) + list(briefing.ai_items):
+        all_warnings.extend(audit_item_metric_grounding(item))
+    return all_warnings
+
+
 def summarize_news(
     candidates: dict[Literal["sap", "ai"], list[NewsArticle]],
     *,
@@ -156,7 +216,7 @@ def summarize_news(
     model: str | None = None,
     recent_published: list[dict[str, str]] | None = None,
 ) -> DailyBriefing:
-    """Call Gemini Interactions API with Pydantic JSON Schema + Layer 3 semantic blacklist."""
+    """Call Gemini Interactions API with Pydantic JSON Schema + Layer 3 semantic blacklist + V2 audit."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError(
@@ -176,13 +236,13 @@ def summarize_news(
         f"请基于以下全新候选资讯，生成日期为 `{date_dot}` 的《SAP × 全球 AI 3 分钟一源多发深度简报》。\n"
         f"关键验收要求：\n"
         f"1. `date_str` 严格填写为 `{date_dot}`；`headline` 严格控制在 **12~14 字**（防视频封面和公众号横封面孤字折行）；\n"
-        f"2. 严格遵守【近 14 天已报道黑名单】防重：同一事件换媒体也不得重复入选；`sap_items` 只选真正与 AI 相关的全新 SAP 话题，不足时用 `ai_items` 补足至 6 条；若排重后高质量新源不足 6 条，宁缺毋滥（允许 4~5 条），严禁旧闻凑数；\n"
-        f"3. 严格执行「2 深 + 后排快讯」配比：恰好 2 条硬核新闻设 `is_deep_dive=True`（每条 `spoken_script` 150~175 字），其余设 `is_deep_dive=False`（每条 85~105 字），加上 `video_hook`（55~70 字）、`mid_rehook`（20~30 字）和 `video_outro`（65~80 字），全篇口播总字数落在 **800~920 字**；\n"
-        f"4. 每条必填书面风 `article_body`（深挖 80~120 字、快讯 50~80 字）：严禁“先看/再看/第一条/最后看条”等口播腔，且不要提前复读下方 `key_points` 与 `actionable_takeaway`；\n"
-        f"5. 严格遵守 6 条内容与防重铁律，遇到 `[原文较短，严禁脑补细节]` 的条目宁短勿编，禁用公关废话和震惊体；\n"
+        f"2. 严格遵守【近 14 天已报道黑名单】防重：同一事件换媒体也不得重复入选；`sap_items` 宁缺毋滥，若排重后高质量新源不足 6 条允许输出 4~5 条，严禁旧闻凑数；\n"
+        f"3. **严守 6 条事实精度与自检铁律**：单篇严格隔离禁串台；原文未提 AI 绝不强凑；严禁把教程的 `Not covered` 演示范围误写成产品缺陷；深挖条目必须保留原文的最低版本/许可/前置命令/权限边界/回滚条件；`metric_highlight` 中的阿拉伯数字必须在同条 `article_body` 或 `key_points` 交代主语与口径；标题实体与 `actionable_takeaway` 提到的工具必须与正文闭环；快讯拒空话；跨年补四位年份、SAP 冷门缩写首次出现附中文括号释义、禁用生硬直译词；\n"
+        f"4. 严格执行「2 深 + 后排快讯」配比：恰好 2 条设 `is_deep_dive=True`（`spoken_script` 150~175 字），其余设 `False`（85~105 字），加上 `video_hook`（55~70 字）、`mid_rehook`（20~30 字）和 `video_outro`（65~80 字），全篇口播总字数落在 **800~920 字**；\n"
+        f"5. 每条必填书面风 `article_body`（深挖 80~120 字、快讯 50~80 字）：严禁“先看/再看/第一条/最后看条”等口播腔，且不要提前复读下方 `key_points` 与 `actionable_takeaway`；\n"
         f"6. 每条必填 `metric_highlight`、`actionable_takeaway` 与原样复制的 `url`；并输出 `xhs_titles`（3 个严格 ≤20 字）、`channels_caption`、`wechat_title`、`wechat_summary`（小红书与视频号文案严禁含任何网址）。"
         f"{blacklist_section}\n\n"
-        f"{_format_articles_for_prompt('SAP 侧全新候选资讯（优先选带 SAP×AI高相关 且原文详实的条目）', candidates.get('sap', []), mark_sap_ai=True)}\n\n"
+        f"{_format_articles_for_prompt('SAP 侧全新候选资讯（优先选带 SAP×AI高相关 且原文详实的条目；如原技术文未涉 AI 务必如实撰写）', candidates.get('sap', []), mark_sap_ai=True)}\n\n"
         f"{_format_articles_for_prompt('全球 AI 侧全新候选资讯（用于热点精选与补位）', candidates.get('ai', []))}\n"
     )
 
@@ -224,7 +284,61 @@ def summarize_news(
     if not briefing.wechat_summary.strip():
         briefing.wechat_summary = briefing.daily_insight
 
+    # Lightweight non-blocking V2 quality regression audit
+    audit_briefing_quality(briefing)
+
     return briefing
+
+
+def summarize_single_article(
+    article: NewsArticle,
+    *,
+    target_date: datetime,
+    model: str | None = None,
+    is_deep_dive: bool = True,
+) -> BriefingItem:
+    """Single-article Gemini extraction helper for precision regression testing (--test-url)."""
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "未检测到 GEMINI_API_KEY 环境变量，无法调用 Gemini 执行单篇抽取回归测试。"
+        )
+
+    model_name = resolve_gemini_model(model)
+    date_dot = target_date.strftime("%Y.%m.%d")
+    user_prompt = (
+        f"今天是 `{date_dot}`。请你严格按照系统指令中的 **6 条事实精度与自检铁律**，"
+        f"仅基于下方单篇原文提炼 1 条结构化 `BriefingItem` JSON（`is_deep_dive={is_deep_dive}`）：\n"
+        f"- 严禁将“本文演示范围（What this blog covers / Not covered）”误读成产品不支持或产品缺陷；\n"
+        f"- 严禁编造原文未提及的 AI 战略表态，也不要跨条目联想；\n"
+        f"- 保留原文里的版本/权限/工具/边界条件；首次出现冷门 SAP 事务码/表/字段（如 PA30、SE16N、PA0002、GBDAT、PFCG）须附极简中文括号释义；\n"
+        f"- 确保 `metric_highlight` 中的数字、`title` 中的实体、`actionable_takeaway` 中的工具均在 `article_body` 或 `key_points` 中闭环；\n"
+        f"- `url` 原样复制自下方原始链接。\n\n"
+        f"{_format_articles_for_prompt('单篇回归测试原文', [article], mark_sap_ai=(article.category == 'sap'))}\n"
+    )
+
+    logger.info("正在调用 Gemini API（模型: %s）执行单篇抽取回归测试: %s", model_name, article.title)
+    client = genai.Client(api_key=api_key)
+    interaction = client.interactions.create(
+        model=model_name,
+        system_instruction=SYSTEM_INSTRUCTION,
+        input=user_prompt,
+        response_format={
+            "type": "text",
+            "mime_type": "application/json",
+            "schema": BriefingItem.model_json_schema(),
+        },
+        store=False,
+    )
+    raw_json = interaction.output_text
+    if not raw_json:
+        raise RuntimeError("Gemini API 未返回有效的单篇抽取 JSON。")
+
+    item = BriefingItem.model_validate_json(raw_json)
+    item.url = article.url
+    item.is_deep_dive = is_deep_dive
+    audit_item_metric_grounding(item)
+    return item
 
 
 def save_briefing(briefing: DailyBriefing, output_dir: Path) -> Path:
