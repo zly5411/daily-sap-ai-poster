@@ -69,15 +69,21 @@ GENERIC_ZH_STOPWORDS = frozenset(
 
 SOURCE_AUTHORITY_BONUS: dict[str, int] = {
     "SAP News Center": 300,
-    "SAP News - AI": 280,
-    "SAP Community - Technology": 250,
-    "SAP Community - AI": 250,
-    "OpenAI News": 260,
-    "Google AI Blog": 260,
-    "Anthropic News": 260,
-    "TechCrunch AI": 180,
-    "The Verge AI": 160,
-    "VentureBeat AI": 160,
+    "SAP News - AI": 300,
+    "SAP Community - Technology": 260,
+    "SAP Community - AI": 260,
+    "GitHub Releases - SAP AI SDK (JS)": 270,
+    "GitHub Releases - SAP AI SDK (Java)": 270,
+    "Google News - SAP AI": 220,
+    "OpenAI News": 280,
+    "Google AI Blog": 280,
+    "Anthropic News": 280,
+    "Hugging Face Blog": 260,
+    "Simon Willison": 250,
+    "Hacker News AI": 230,
+    "TechCrunch AI": 190,
+    "The Verge AI": 175,
+    "VentureBeat AI": 170,
 }
 
 SAP_AI_KEYWORDS = (
@@ -547,7 +553,11 @@ def _article_quality_score(article: NewsArticle) -> tuple[int, int, float]:
 def deduplicate_same_day_articles(
     articles: list[NewsArticle],
 ) -> tuple[list[NewsArticle], int]:
-    """Cluster same-day multi-source articles covering the same event and keep the richest/most authoritative one."""
+    """Cluster same-day multi-source articles covering the same event and keep the richest one.
+
+    Inspired by BettaFish cross-source verification: instead of silently dropping other outlets,
+    preserve distinct corroborating source names in `corroborated_by` and retain max `community_points`.
+    """
     clusters: list[NewsArticle] = []
     merged_count = 0
 
@@ -566,18 +576,319 @@ def deduplicate_same_day_articles(
             clusters.append(article)
         else:
             merged_count += 1
-            if _article_quality_score(article) > _article_quality_score(clusters[matched_idx]):
-                clusters[matched_idx] = article
+            existing = clusters[matched_idx]
+            if _article_quality_score(article) > _article_quality_score(existing):
+                winner, loser = article, existing
+            else:
+                winner, loser = existing, article
+
+            merged_corrob: list[str] = list(winner.corroborated_by)
+            for src in [loser.source, *loser.corroborated_by]:
+                if src and src != winner.source and src not in merged_corrob:
+                    merged_corrob.append(src)
+            winner.corroborated_by = merged_corrob
+            winner.community_points = max(winner.community_points, loser.community_points)
+            clusters[matched_idx] = winner
 
     return clusters, merged_count
 
 
+def _keyword_in_text(keyword: str, haystack_lower: str) -> bool:
+    kw = keyword.strip().lower()
+    if not kw:
+        return False
+    if kw.isascii() and len(kw) <= 3:
+        return bool(re.search(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])", haystack_lower))
+    return kw in haystack_lower
+
+
+def compute_signal_score(
+    article: NewsArticle,
+    scoring_cfg: dict[str, Any] | None = None,
+) -> int:
+    """Compute a zero-cost rule-based signal-to-noise score (inspired by TrendRadar & Horizon)."""
+    cfg = scoring_cfg or {}
+    boost_keywords: list[str] = list(cfg.get("boost_keywords") or [])
+    penalty_keywords: list[str] = list(cfg.get("penalty_keywords") or [])
+
+    score = SOURCE_AUTHORITY_BONUS.get(article.source, 120)
+    haystack = f"{article.title} {article.summary[:800]}".lower()
+
+    if article.category == "sap" and is_sap_ai_related(article):
+        score += 180
+
+    # Reward substantive articles over one-line blurbs
+    body_len = len((article.summary or "").strip())
+    if body_len >= 1200:
+        score += 80
+    elif body_len >= 500:
+        score += 45
+
+    # Multi-source corroboration bonus (strongest news-heat signal)
+    score += min(len(article.corroborated_by), 4) * 130
+
+    # Community discussion heat bonus (e.g. Hacker News points — balanced so official labs/media aren't crowded out)
+    if article.community_points >= 120:
+        score += min(110, 35 + article.community_points // 8)
+
+    # Technical / hard-news boost keywords (capped to avoid keyword stuffing)
+    boost_hits = sum(1 for kw in boost_keywords if _keyword_in_text(kw, haystack))
+    score += min(boost_hits, 5) * 35
+
+    # PR / webinar / deal noise penalty
+    penalty_hits = sum(1 for kw in penalty_keywords if _keyword_in_text(kw, haystack))
+    score -= penalty_hits * 220
+
+    article.signal_score = score
+    return score
+
+
+_ANTIBOT_HINTS = (
+    "enable javascript",
+    "just a moment",
+    "cf-browser-verification",
+    "access denied",
+    "captcha",
+    "verify you are human",
+    "please turn javascript on",
+    "attention required! | cloudflare",
+)
+_ENRICH_SKIP_HOSTS = frozenset(
+    {
+        "news.google.com",
+        "community.sap.com",
+        "github.com",
+        "x.com",
+        "twitter.com",
+        "youtube.com",
+        "youtu.be",
+        "reddit.com",
+        "www.reddit.com",
+    }
+)
+
+
+def extract_article_main_html(html_text: str) -> str:
+    """Extract the most likely main article container (<article> or <main>) before cleaning."""
+    if not html_text:
+        return ""
+    for tag in ("article", "main"):
+        matches = re.findall(rf"<{tag}\b[^>]*>(.*?)</{tag}>", html_text, flags=re.IGNORECASE | re.DOTALL)
+        if matches:
+            longest = max(matches, key=len)
+            if len(longest) >= 400:
+                return longest
+    return html_text
+
+
+def enrich_short_articles(
+    articles: list[NewsArticle],
+    enrichment_cfg: dict[str, Any] | None = None,
+) -> tuple[int, int]:
+    """Zero-cost full-text enrichment for shortlisted short-summary RSS/HN articles (inspired by Agent-Reach).
+
+    Only fetches shortlisted candidates whose cleaned summary is shorter than `min_chars_trigger`,
+    capped at `max_articles_per_run`, and gracefully keeps the original RSS summary on any block/error.
+    """
+    cfg = enrichment_cfg or {}
+    if not cfg.get("enabled", True):
+        return 0, 0
+
+    min_trigger = int(cfg.get("min_chars_trigger", 500))
+    max_per_run = int(cfg.get("max_articles_per_run", 8))
+    timeout_sec = float(cfg.get("timeout_seconds", 8.0))
+
+    targets: list[NewsArticle] = []
+    for art in articles:
+        if len((art.summary or "").strip()) >= min_trigger:
+            continue
+        host = urlparse(art.url).netloc.lower()
+        if host in _ENRICH_SKIP_HOSTS or any(host.endswith("." + skip) for skip in _ENRICH_SKIP_HOSTS):
+            continue
+        if art.url.lower().endswith((".pdf", ".png", ".jpg", ".jpeg", ".mp4", ".zip")):
+            continue
+        targets.append(art)
+        if len(targets) >= max_per_run:
+            break
+
+    if not targets:
+        return 0, 0
+
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        ),
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+
+    enriched_count = 0
+    before_lens: list[int] = []
+    after_lens: list[int] = []
+
+    with httpx.Client(timeout=timeout_sec, headers=headers, follow_redirects=True) as client:
+        for art in targets:
+            orig_len = len((art.summary or "").strip())
+            try:
+                resp = client.get(art.url)
+                if resp.status_code != 200:
+                    continue
+                ctype = resp.headers.get("content-type", "").lower()
+                if "html" not in ctype and "xml" not in ctype:
+                    continue
+                raw_html = resp.text[:350_000]
+                lower_head = raw_html[:6000].lower()
+                if any(hint in lower_head for hint in _ANTIBOT_HINTS):
+                    continue
+
+                main_html = extract_article_main_html(raw_html)
+                cleaned = clean_html(
+                    main_html,
+                    max_length=ARTICLE_MAX_CHARS,
+                    head_tail=True,
+                    head_length=ARTICLE_HEAD_CHARS,
+                    tail_length=ARTICLE_TAIL_CHARS,
+                )
+                if len(cleaned) >= max(450, orig_len + 200):
+                    # Preserve HN discussion prefix if present
+                    if art.source == "Hacker News AI" and art.summary.startswith("[HN"):
+                        prefix = art.summary.split("]", 1)[0] + "] "
+                        art.summary = f"{prefix}{cleaned}"
+                    else:
+                        art.summary = cleaned
+                    enriched_count += 1
+                    before_lens.append(orig_len)
+                    after_lens.append(len(art.summary))
+            except Exception as exc:  # noqa: BLE001
+                logger.debug("[短文补全] 跳过 (%s): %s", art.url, exc)
+                continue
+
+    if enriched_count:
+        avg_before = sum(before_lens) // enriched_count
+        avg_after = sum(after_lens) // enriched_count
+        logger.info(
+            "[短文补全] 尝试 %d 篇短摘要，成功补全 %d 篇（平均从 %d 字符扩充至 %d 字符）",
+            len(targets),
+            enriched_count,
+            avg_before,
+            avg_after,
+        )
+    else:
+        logger.info("[短文补全] 尝试 %d 篇短摘要，均保留原 RSS 摘要（目标站限流或无更长正文）", len(targets))
+
+    return len(targets), enriched_count
+
+
 class NewsSourceProvider(ABC):
-    """Abstract base class for news providers (RSS, Brave Search API, etc.)."""
+    """Abstract base class for news providers (RSS, Hacker News, Brave Search API, etc.)."""
 
     @abstractmethod
     def fetch(self, category: Literal["sap", "ai"]) -> list[NewsArticle]:
         """Return raw candidate articles for a category."""
+
+
+_HN_SKIP_PREFIXES = ("ask hn:", "tell hn:", "launch hn:", "who is hiring")
+_OLD_YEAR_RE = re.compile(r"\((?:19\d\d|20[01]\d|202[0-5])\)")
+MAX_ENTRIES_PER_FEED = 40
+
+
+class HackerNewsProvider(NewsSourceProvider):
+    """Zero-cost high-signal Hacker News radar via Algolia HN API (inspired by Thysrael/Horizon)."""
+
+    ENDPOINT = "https://hn.algolia.com/api/v1/search_by_date"
+
+    def __init__(self, sources_config: dict[str, Any], timeout_seconds: float = 12.0) -> None:
+        cfg = sources_config.get("hackernews", {})
+        self.enabled: bool = bool(cfg.get("enabled", False))
+        self.min_points: int = int(cfg.get("min_points", 120))
+        self.hits_per_page: int = int(cfg.get("hits_per_page", 35))
+        self.ai_keywords: list[str] = list(cfg.get("ai_keywords") or [])
+        self.timeout_seconds = timeout_seconds
+        self._cache: list[dict[str, Any]] | None = None
+
+    def _load_hits(self) -> list[dict[str, Any]]:
+        if self._cache is not None:
+            return self._cache
+        params = {
+            "tags": "story",
+            "numericFilters": f"points>={self.min_points}",
+            "hitsPerPage": self.hits_per_page,
+        }
+        try:
+            with httpx.Client(
+                timeout=self.timeout_seconds,
+                headers={"User-Agent": DEFAULT_USER_AGENT},
+                follow_redirects=True,
+            ) as client:
+                resp = client.get(self.ENDPOINT, params=params)
+                resp.raise_for_status()
+                self._cache = list(resp.json().get("hits", []))
+        except (httpx.HTTPError, ValueError) as exc:
+            logger.warning("[Hacker News AI] 抓取失败，已优雅跳过: %s", exc)
+            self._cache = []
+        return self._cache
+
+    def fetch(self, category: Literal["sap", "ai"]) -> list[NewsArticle]:
+        if not self.enabled:
+            return []
+
+        hits = self._load_hits()
+        if not hits:
+            return []
+
+        articles: list[NewsArticle] = []
+        for hit in hits:
+            title = clean_html(str(hit.get("title") or ""), max_length=220, head_tail=False)
+            raw_url = str(hit.get("url") or "").strip()
+            if not title or not raw_url:
+                continue
+
+            lower_title = title.lower()
+            # Filter out self-post discussions (Ask/Tell HN) and historical throwbacks like (2024)
+            if lower_title.startswith(_HN_SKIP_PREFIXES) or _OLD_YEAR_RE.search(title):
+                continue
+
+            link = normalize_url(raw_url)
+            if not link:
+                continue
+
+            is_sap_hit = "sap " in f" {lower_title} " and any(
+                k in lower_title for k in ("btp", "hana", "erp", "joule", "abap", "cloud")
+            )
+            is_ai_hit = any(_keyword_in_text(kw, lower_title) for kw in self.ai_keywords)
+
+            if category == "sap" and not is_sap_hit:
+                continue
+            if category == "ai" and (not is_ai_hit or is_sap_hit):
+                continue
+
+            points = int(hit.get("points") or 0)
+            comments = int(hit.get("num_comments") or 0)
+            story_text = clean_html(str(hit.get("story_text") or ""), max_length=1200, head_tail=False)
+            hn_prefix = f"[HN 热度: {points}赞 / {comments}评论]"
+            summary = f"{hn_prefix} {story_text}".strip() if story_text else f"{hn_prefix} {title}"
+
+            pub_dt: datetime | None = None
+            created_at = str(hit.get("created_at") or "").strip()
+            if created_at:
+                pub_dt = _parse_iso_utc(created_at.replace("Z", "+00:00"))
+
+            articles.append(
+                NewsArticle(
+                    title=title,
+                    url=link,
+                    source="Hacker News AI",
+                    category=category,
+                    summary=summary,
+                    published_at=pub_dt,
+                    community_points=points,
+                )
+            )
+
+        if articles:
+            logger.info("[Hacker News AI] [%s] 筛选出 %d 条高赞外部硬核热帖（>= %d pts）", category.upper(), len(articles), self.min_points)
+        return articles
 
 
 class RSSNewsProvider(NewsSourceProvider):
@@ -638,11 +949,20 @@ class RSSNewsProvider(NewsSourceProvider):
             return []
 
         results: list[NewsArticle] = []
-        for entry in parsed.entries:
+        # Cap per-feed entries to newest MAX_ENTRIES_PER_FEED (prevents O(N^2) slowdown on 1000+ archive feeds like OpenAI)
+        for entry in parsed.entries[:MAX_ENTRIES_PER_FEED]:
             title = clean_html(str(entry.get("title", "")), max_length=220, head_tail=False)
             link = normalize_url(str(entry.get("link", "")))
             if not title or not link:
                 continue
+
+            # For GitHub Releases Atom feeds: skip non-release housekeeping tags (e.g. "CVE Database") and qualify bare version titles
+            if name.startswith("GitHub Releases - "):
+                if not re.search(r"\d+\.\d+", title):
+                    continue
+                product_label = name.removeprefix("GitHub Releases - ").strip()
+                if product_label.lower() not in title.lower():
+                    title = f"{product_label} {title}"
 
             raw_summary = str(entry.get("summary") or entry.get("description") or "")
             content_body = ""
@@ -791,7 +1111,7 @@ class BraveSearchNewsProvider(NewsSourceProvider):
 
 
 class NewsFetcher:
-    """Coordinates multiple providers, time-window filtering, and 3-layer deduplication."""
+    """Coordinates multiple providers, signal scoring, 3-layer deduplication, and short-article enrichment."""
 
     def __init__(
         self,
@@ -800,9 +1120,12 @@ class NewsFetcher:
         providers: list[NewsSourceProvider] | None = None,
     ) -> None:
         self.sources_config = json.loads(sources_path.read_text(encoding="utf-8"))
+        self.scoring_cfg: dict[str, Any] = self.sources_config.get("signal_scoring", {})
+        self.enrichment_cfg: dict[str, Any] = self.sources_config.get("fulltext_enrichment", {})
         self.seen_store = SeenURLStore(seen_urls_path)
         self.providers: list[NewsSourceProvider] = providers or [
             RSSNewsProvider(self.sources_config),
+            HackerNewsProvider(self.sources_config),
             BraveSearchNewsProvider(self.sources_config),
         ]
 
@@ -819,7 +1142,7 @@ class NewsFetcher:
         min_ai: int = 8,
         max_per_category: int = 18,
     ) -> dict[Literal["sap", "ai"], list[NewsArticle]]:
-        """Fetch, strictly deduplicate (URL + 30d title + same-day clustering), and select candidates."""
+        """Fetch, strictly deduplicate (URL + 30d title + same-day clustering), score, and enrich candidates."""
         sap_articles = self._collect_for_category(
             "sap",
             no_dedup=no_dedup,
@@ -835,26 +1158,45 @@ class NewsFetcher:
             max_items=max_per_category,
         )
 
-        # Cross-category same-day dedup (avoid the same SAP×AI story appearing in both SAP and AI pools)
+        # Cross-category same-day dedup (preserve corroborating sources when merging across SAP/AI)
         cross_filtered_ai: list[NewsArticle] = []
         cross_dropped = 0
         for ai_art in ai_articles:
-            dup = False
+            matched_sap: NewsArticle | None = None
             for sap_art in sap_articles:
                 if url_dedup_key(ai_art.url) == url_dedup_key(sap_art.url):
-                    dup = True
+                    matched_sap = sap_art
                     break
                 sim, _, _ = titles_are_similar(ai_art.title, sap_art.title)
                 if sim:
-                    dup = True
+                    matched_sap = sap_art
                     break
-            if dup:
+            if matched_sap is not None:
                 cross_dropped += 1
+                for src in [ai_art.source, *ai_art.corroborated_by]:
+                    if src and src != matched_sap.source and src not in matched_sap.corroborated_by:
+                        matched_sap.corroborated_by.append(src)
+                matched_sap.community_points = max(matched_sap.community_points, ai_art.community_points)
+                compute_signal_score(matched_sap, self.scoring_cfg)
             else:
                 cross_filtered_ai.append(ai_art)
 
         if cross_dropped:
-            logger.info("[防重统计] 跨分区同日去重合并了 %d 条重复候选", cross_dropped)
+            logger.info("[防重统计] 跨分区同日去重合并了 %d 条重复候选（已保留交叉印证来源）", cross_dropped)
+
+        # Zero-cost full-text enrichment for shortlisted short-summary items (TechCrunch/OpenAI/HN etc.)
+        enrich_short_articles(sap_articles + cross_filtered_ai, self.enrichment_cfg)
+        epoch_min = datetime.min.replace(tzinfo=timezone.utc)
+        for art in sap_articles + cross_filtered_ai:
+            compute_signal_score(art, self.scoring_cfg)
+        sap_articles.sort(
+            key=lambda a: (1 if is_sap_ai_related(a) else 0, a.signal_score, a.published_at or epoch_min),
+            reverse=True,
+        )
+        cross_filtered_ai.sort(
+            key=lambda a: (a.signal_score, a.published_at or epoch_min),
+            reverse=True,
+        )
 
         return {"sap": sap_articles, "ai": cross_filtered_ai}
 
@@ -911,7 +1253,7 @@ class NewsFetcher:
         for provider in self.providers:
             raw.extend(provider.fetch(category))
 
-        # Step 1: Same-day URL + event-level clustering (keep richest / most authoritative article per event)
+        # Step 1: Same-day URL + event-level clustering (keep richest / most authoritative article + corroboration)
         clustered, same_day_merged = deduplicate_same_day_articles(raw)
 
         # Step 2: Cross-day strict deduplication (URL history + 30-day published title/entity similarity)
@@ -952,15 +1294,33 @@ class NewsFetcher:
             len(unseen),
         )
 
-        # Step 3: Sort remaining unseen candidates (SAP×AI first for SAP, then recency)
+        # Step 3: Score remaining unseen candidates with zero-cost signal scoring
+        for art in unseen:
+            compute_signal_score(art, self.scoring_cfg)
+
         epoch_min = datetime.min.replace(tzinfo=timezone.utc)
-        if category == "sap":
-            unseen.sort(
-                key=lambda a: (1 if is_sap_ai_related(a) else 0, a.published_at or epoch_min),
+
+        def _sort_recent(items: list[NewsArticle]) -> list[NewsArticle]:
+            return sorted(
+                items,
+                key=lambda a: (
+                    1 if (category == "sap" and is_sap_ai_related(a)) else 0,
+                    a.signal_score,
+                    a.published_at or epoch_min,
+                ),
                 reverse=True,
             )
-        else:
-            unseen.sort(key=lambda a: a.published_at or epoch_min, reverse=True)
+
+        def _sort_fallback(items: list[NewsArticle]) -> list[NewsArticle]:
+            return sorted(
+                items,
+                key=lambda a: (
+                    1 if (category == "sap" and is_sap_ai_related(a)) else 0,
+                    a.published_at or epoch_min,
+                    a.signal_score,
+                ),
+                reverse=True,
+            )
 
         # Never bypass deduplication when relaxing time windows!
         if not unseen:
@@ -972,15 +1332,16 @@ class NewsFetcher:
 
         now = datetime.now(timezone.utc)
         cutoff = now - timedelta(hours=window_hours)
-        recent = [a for a in unseen if a.published_at is not None and a.published_at >= cutoff]
+        recent = _sort_recent([a for a in unseen if a.published_at is not None and a.published_at >= cutoff])
+        unseen_sorted = _sort_fallback(unseen)
 
         if category == "sap":
             recent_ai = [a for a in recent if is_sap_ai_related(a)]
-            unseen_ai = [a for a in unseen if is_sap_ai_related(a)]
+            unseen_ai = [a for a in unseen_sorted if is_sap_ai_related(a)]
             if len(recent_ai) >= 3:
                 selected = recent_ai[:max_items]
                 logger.info(
-                    "[SAP] 最近 %dh 内命中 %d 条全新 SAP×AI 高相关候选",
+                    "[SAP] 最近 %dh 内按信噪比排序命中 %d 条全新 SAP×AI 高相关候选",
                     window_hours,
                     len(selected),
                 )
@@ -996,7 +1357,13 @@ class NewsFetcher:
 
         if len(recent) >= min_required:
             selected = recent[:max_items]
-            logger.info("[%s] 最近 %dh 内筛选出 %d 条全新候选资讯", category.upper(), window_hours, len(selected))
+            logger.info(
+                "[%s] 最近 %dh 内按信噪比排序筛选出 %d 条全新候选资讯（Top分: %d）",
+                category.upper(),
+                window_hours,
+                len(selected),
+                selected[0].signal_score if selected else 0,
+            )
             return selected
 
         # Relax time window ONLY within unseen candidates — strictly never pull back already-seen articles
@@ -1006,6 +1373,6 @@ class NewsFetcher:
             window_hours,
             len(recent),
             min_required,
-            min(len(unseen), max_items),
+            min(len(unseen_sorted), max_items),
         )
-        return unseen[:max_items]
+        return unseen_sorted[:max_items]

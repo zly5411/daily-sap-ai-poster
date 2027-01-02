@@ -20,6 +20,21 @@
         "name": "SAP News Center",
         "url": "https://news.sap.com/feed/",
         "enabled": true
+      },
+      {
+        "name": "Google News - SAP AI",
+        "url": "https://news.google.com/rss/search?q=(%22SAP+SE%22+OR+%22SAP+BTP%22+OR+%22SAP+S%2F4HANA%22+OR+%22SAP+Joule%22+OR+%22SAP+Business+AI%22+OR+%22SAP+Cloud+ERP%22)+when:4d&hl=en-US&gl=US&ceid=US:en",
+        "enabled": true
+      },
+      {
+        "name": "GitHub Releases - SAP AI SDK (JS)",
+        "url": "https://github.com/SAP/ai-sdk-js/releases.atom",
+        "enabled": true
+      },
+      {
+        "name": "GitHub Releases - SAP AI SDK (Java)",
+        "url": "https://github.com/SAP/ai-sdk-java/releases.atom",
+        "enabled": true
       }
     ],
     "ai": [
@@ -47,8 +62,97 @@
         "name": "VentureBeat AI",
         "url": "https://venturebeat.com/category/ai/feed/",
         "enabled": true
+      },
+      {
+        "name": "Hugging Face Blog",
+        "url": "https://huggingface.co/blog/feed.xml",
+        "enabled": true
+      },
+      {
+        "name": "Simon Willison",
+        "url": "https://simonwillison.net/atom/everything/",
+        "enabled": true
       }
     ]
+  },
+  "hackernews": {
+    "enabled": true,
+    "min_points": 120,
+    "hits_per_page": 35,
+    "ai_keywords": [
+      "ai",
+      "llm",
+      "gpt",
+      "claude",
+      "gemini",
+      "qwen",
+      "deepseek",
+      "agent",
+      "agentic",
+      "mcp",
+      "inference",
+      "gpu",
+      "cuda",
+      "openai",
+      "anthropic",
+      "mistral",
+      "vllm",
+      "ollama",
+      "transformer",
+      "rag",
+      "copilot",
+      "hugging face",
+      "sap",
+      "erp"
+    ]
+  },
+  "signal_scoring": {
+    "boost_keywords": [
+      "joule",
+      "btp",
+      "s/4hana",
+      "ai core",
+      "abap",
+      "datasphere",
+      "grc",
+      "cap",
+      "benchmark",
+      "open-source",
+      "open source",
+      "release",
+      "ga",
+      "pricing",
+      "vulnerability",
+      "cve",
+      "breach",
+      "leak",
+      "agent",
+      "mcp",
+      "latency",
+      "cost",
+      "architecture"
+    ],
+    "penalty_keywords": [
+      "webinar",
+      "register now",
+      "podcast",
+      "hiring",
+      "sponsored",
+      "sweepstakes",
+      "gift guide",
+      "promo code",
+      "best deals",
+      "etfs",
+      "stocks",
+      "price target",
+      "buy rating"
+    ]
+  },
+  "fulltext_enrichment": {
+    "enabled": true,
+    "min_chars_trigger": 500,
+    "max_articles_per_run": 8,
+    "timeout_seconds": 8.0
   },
   "search_providers": {
     "brave_search": {

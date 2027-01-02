@@ -61,7 +61,7 @@ SYSTEM_INSTRUCTION = """你是一位懂 ERP、ABAP/BTP、云架构与企业级 A
 5. **克制而抓人的钩子**：
    - **严禁使用“震惊、颠覆、突发、炸裂、全网疯传”等廉价营销词**与“欢迎收看/大家好/X月X日日报”等播音腔；`video_hook`、`xhs_titles` 和 `wechat_title` 统一采用「反差事实 / 具体数字 + 利益 / 风险绑定」公式。
 6. **深挖位宁缺毋滥排序**：
-   - `is_deep_dive=True` 的 **Top 2 深挖位**必须严格留给今天最有信息增量的 2 条硬核新闻（优先含硬数字、架构演进、降本突破、安全事件或大企实战）；纯商业合作通稿放进后排快讯。
+   - `is_deep_dive=True` 的 **Top 2 深挖位**必须严格留给今天最有信息增量的 2 条硬核新闻（优先选带 `多源交叉印证`、高 `HN热度` 或高 `信噪比分` 且含硬数字、架构演进、降本突破、安全事件或大企实战的详实原文）；纯商业合作通稿放进后排快讯。
 
 ==================== 选题策略与 3 分钟「2 深 + 4 精」字数配比 ====================
 1. **SAP × AI 优先 + 全球 AI 自动补位**：
@@ -90,16 +90,23 @@ def _format_articles_for_prompt(
     lines = [f"### {label}（共 {len(articles)} 条候选；每条独立成篇，严禁跨条目串台）"]
     for idx, article in enumerate(articles, start=1):
         pub_str = article.published_at.strftime("%Y-%m-%d %H:%M UTC") if article.published_at else "未知时间"
-        ai_flag = " | SAP×AI高相关" if (mark_sap_ai and is_sap_ai_related(article)) else ""
+        flags: list[str] = []
+        if mark_sap_ai and is_sap_ai_related(article):
+            flags.append("SAP×AI高相关")
+        if article.corroborated_by:
+            corrob_preview = ", ".join(article.corroborated_by[:3])
+            flags.append(f"多源交叉印证(+{len(article.corroborated_by)}媒体: {corrob_preview})")
+        if article.community_points > 0:
+            flags.append(f"HN热度:{article.community_points}pts")
+        if article.signal_score > 0:
+            flags.append(f"信噪比分:{article.signal_score}")
         body_text = (article.summary or "").strip()
-        short_flag = (
-            " | [原文较短，严禁脑补细节]"
-            if len(body_text) < SHORT_ARTICLE_THRESHOLD
-            else ""
-        )
+        if len(body_text) < SHORT_ARTICLE_THRESHOLD:
+            flags.append("[原文较短，严禁脑补细节]")
+        flag_str = (" | " + " | ".join(flags)) if flags else ""
         lines.append(
             f"--- [候选 #{idx} 开始 | 严禁混入其他条目事实] ---\n"
-            f"来源与时间: {article.source} | {pub_str}{ai_flag}{short_flag}\n"
+            f"来源与时间: {article.source} | {pub_str}{flag_str}\n"
             f"原标题: {article.title}\n"
             f"原文内容({len(body_text)}字符): {body_text or '无详细摘要'}\n"
             f"原始链接: {article.url}\n"

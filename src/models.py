@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 
 class NewsArticle(BaseModel):
-    """Normalized news article fetched from RSS or external search providers."""
+    """Normalized news article fetched from RSS, Hacker News, or external search providers."""
 
     title: str
     url: str
@@ -17,6 +17,9 @@ class NewsArticle(BaseModel):
     category: Literal["sap", "ai"]
     summary: str = ""
     published_at: Optional[datetime] = None
+    corroborated_by: list[str] = Field(default_factory=list)
+    signal_score: int = 0
+    community_points: int = 0
 
 
 class BriefingItem(BaseModel):
