@@ -1,129 +1,112 @@
 {
-  "date_str": "2027.01.01",
-  "headline": "算力撞上电网，智能体查底账",
+  "date_str": "2027.01.02",
+  "headline": "外泄频发，脱敏与合规成底线",
   "sap_items": [
     {
-      "tag": "AI Agent",
-      "title": "S/4HANA智能体查账先看底记录",
-      "metric_highlight": "减半/10%",
+      "tag": "SAP GRC",
+      "title": "GRC集中脱敏，AI创新集中归口",
+      "metric_highlight": "一处配置",
       "is_deep_dive": true,
-      "summary": "S/4HANA公有云跟踪5000欧争议：重复争议减半，比例仍占10%，扩围需人拍板。",
+      "summary": "SAP GRC for HANA推集中式界面脱敏，AI创新全部归口GRC版本。",
       "source": "SAP Community - Technology",
-      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/from-notebooks-to-ai-agents-better-decisions-start-with-the-records/ba-p/14550658",
+      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/sap-grc-uidp-masking-data-element-based-masking-of-date-of-birth-in-pa30/ba-p/14550770",
       "key_points": [
-        "基于S/4HANA公有云追踪一笔5000欧元定价争议。",
-        "重复定价争议数量减半，但整体比例仍维持在10%。",
-        "需区分智能体能核查什么，以及人工仍须保留哪些决策。"
+        "一处配规则，经RFC与连接器组增量或全量同步",
+        "已验证PA30与SE16N中GBDAT字段角色脱敏",
+        "暂不含Fiori界面映射及AI辅助敏感字段发现"
       ],
-      "impact": "单看减半容易乐观，但比例仍停在10%，未查清前扩围至11个团队会放大决策风险。",
-      "actionable_takeaway": "推广发票核查智能体前，先抽样复核底层单据完整性，明确人工签批与复核边界。",
-      "article_body": "SAP社区近期探讨了从笔记本原型迈向AI智能体的关键前提：决策质量高度依赖底层业务记录。文章借一笔争议流转抛出核心拷问，当局部结果好转但比例纹丝不动时，发票核查新流程能否直接推向另外11个团队。",
-      "spoken_script": "先看SAP社区的实测：在S/4HANA公有云里追踪一笔5000欧定价争议，重复争议减半，但比例仍停在10%。这套新发票核查，你敢直接推给另外11个团队吗？说白了，AI智能体落地卡脖子的是底层业务记录，机器能查线索，最后拍板还得人扛。别急着扩围，上线前先抽查单据完整性，明确人工决策和签批边界，才不会把小坑放大到全公司。"
+      "impact": "AI能力绑定GRC版且不覆盖Web端与自动发现，独立老架构仍需兼顾。",
+      "actionable_takeaway": "盘点PA30与SE16N敏感字段清单，评估是否迁往GRC集中同步模式。",
+      "article_body": "整合后的SAP GRC正将UI脱敏改为集中配置，并保留单系统嵌入式选项。规则在中心端Fiori应用统一维护，经同步任务状态监控下发至插件系统。官方同时明确，全部AI创新都将归口至GRC脱敏版本演进。",
+      "spoken_script": "SAP GRC脱敏正在大改。整合版把UI数据保护脱敏改为中心系统统一配，用连接器组走RFC推给插件系统，支持增量和全量同步，也保留嵌入式模式。关键是官方挑明：脱敏的AI创新全归GRC版。但边界很清楚，实测只验证了PA30和SE16N的出生日期GBDAT按PFCG角色脱敏，不含Fiori映射，也不含AI自动发现。建议你盘点敏感字段，核对迁移代价。"
     },
     {
       "tag": "Joule",
-      "title": "Joule落地电商弃单预测",
-      "metric_highlight": "2211本地版",
+      "title": "Joule查Fiori难搜的订单字段",
+      "metric_highlight": "免点筛选",
       "is_deep_dive": false,
-      "summary": "本地Commerce 2211借助Joule准备数据并训模型，输出弃单风险看板。",
+      "summary": "SAP社区探讨销售订单字段可见却不可搜时，如何借Joule技能与智能体直查业务数据。",
       "source": "SAP Community - Technology",
-      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/building-a-cart-abandonment-prediction-model-in-sap-commerce-cloud-with-sap/ba-p/14550681",
+      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/your-next-sap-user-won-t-click-from-fiori-filters-to-ai-agents/ba-p/14550777",
       "key_points": [
-        "利用SAP Joule生成并准备机器学习训练数据。",
-        "基于本地Commerce 2211完成模型训练。",
-        "串起HAC脚本至Streamlit风险看板。"
+        "直击销售订单字段可见却无法在界面筛选的痛点",
+        "追踪从Fiori筛选器直达数据库的完整请求链路",
+        "演示Joule技能与AI智能体协同查询业务数据"
       ],
-      "impact": "适合入门验证流程，但演示基于本地2211系统，生产环境仍需自行验证数据与性能。",
-      "actionable_takeaway": "可按该步骤搭本地POC练手，但切勿把Groovy测试脚本直接照搬到生产环境。",
-      "article_body": "SAP社区发布了一篇面向初学者的实战教程，展示如何在本地环境中借助SAP Joule推进机器学习建模，实现购物车弃单预测与风险可视化。",
-      "spoken_script": "SAP社区发了篇入门演示：在本地Commerce 2211用Joule备数据训模型，预测购物车弃单，串起HAC脚本和Streamlit看板。适合搭POC练手，注意它跑在本地，别照搬上生产。"
+      "impact": "智能体跳过繁琐筛选框，但底层字段权限与检索范围仍需提前对齐。",
+      "actionable_takeaway": "收集业务部门常抱怨的“能看不能搜”字段，作为Joule场景试点。",
+      "article_body": "SAP社区新文聚焦常见交互断点：销售订单上能看见某个字段，却无法直接用它检索。文章顺着一次查询请求走向数据库，剖析未来用户从点击转向对话的过渡路径。",
+      "spoken_script": "业务常吐槽：销售订单上看得到的字段，Fiori筛选器却搜不了。SAP社区这篇短文顺着请求一路追到数据库，演示Joule技能配合AI智能体怎么查回业务数据。交互从点筛选转向问智能体，建议先整理高频痛点字段。"
     }
   ],
   "ai_items": [
     {
-      "tag": "AI算力电网",
-      "title": "Meta270亿AI中心引发用电担忧",
-      "metric_highlight": "270亿美元",
+      "tag": "AI隐私",
+      "title": "Claude误传标题定位逾两年",
+      "metric_highlight": "逾2年",
       "is_deep_dive": true,
-      "summary": "Meta路易斯安那270亿美元AI中心预计年耗电抵三个新奥尔良，电企拟建三座燃气电厂。",
+      "summary": "Anthropic承认误将Claude对话标题与定位发给第三方风控Sift逾两年。",
       "source": "The Verge AI",
-      "url": "https://www.theverge.com/report/1057753/ai-tech-data-center-influence-energy-electricity-grids",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1063985/anthropic-claude-chat-location-data-sift",
       "key_points": [
-        "项目总投资270亿美元，选址美国路易斯安那州乡村。",
-        "预计年用电量达到新奥尔良市全年用电量的三倍。",
-        "公用事业公司Entergy计划新建三座燃气电厂供电。"
+        "持续超两年将对话标题与定位数据传至风控平台Sift",
+        "官方致歉称Sift无需这些数据，本不该向外发送",
+        "数日前刚移除桌面端后台采集设备信息的隐藏模块"
       ],
-      "impact": "巨型算力需求撞上传统电网与社区边界，电费上涨及建设扰民已引发当地强烈担忧。",
-      "actionable_takeaway": "规划AI算力与私有化部署时，把电力供给、电价波动及能源成本提前纳入预算。",
-      "article_body": "Meta拟在路易斯安那乡村建设的AI数据中心，将算力扩张与传统电网承载力的矛盾推至台前。由于新增用电规模远超常规负荷，当地农耕家庭早在2月便对电费上涨与生活被打乱表示紧张，外媒复盘直言，真正的变数远未结束。",
-      "spoken_script": "Meta砸270亿美元在路易斯安那乡村建AI中心，预计年耗电抵新奥尔良市全年三倍。为此当地电企Entergy计划新建三座燃气电厂，周边农耕居民直呼非常紧张，担心电费上涨和施工扰民。外媒说真正的变数还在后头。这也给咱们提个醒：算力扩张拼到底不只是芯片，更是电网承载和能源成本，企业做AI中长期预算，务必把能耗和电价风险提前留足余量。"
+      "impact": "非正文元数据同样会泄露商业意图，企业接入外部模型必须审查遥测出站清单。",
+      "actionable_takeaway": "抓包审计已接入AI工具与桌面客户端的第三方出站域名及上报字段。",
+      "article_body": "Anthropic周五在更新声明中承认，过去两年多一直“非故意地”向第三方反欺诈平台Sift传输Claude用户的对话标题及地理位置信息。Sift主要用于分析用户与平台的交互行为，而这一失误恰好发生在桌面端风波之后。",
+      "spoken_script": "大厂也在出站数据上翻车了。Anthropic周五承认，两年多来误将Claude对话标题和定位发给第三方风控平台Sift，还坦言对方不需要、本不该传。几天前，他们刚从桌面端删掉后台采集设备信息的Umber Finch模块。别以为正文脱敏就稳了，标题和定位同样暴露项目与客户。建议IT抓包审计已接入AI工具和桌面端的第三方出站域名与字段。"
     },
     {
-      "tag": "行业盘点",
-      "title": "AI项目阵亡榜点名两巨头",
-      "metric_highlight": "AI阵亡榜",
+      "tag": "AI硬件",
+      "title": "Plaud遭入侵，录音摘要恐外泄",
+      "metric_highlight": "300万+",
       "is_deep_dive": false,
-      "summary": "外媒整理AI项目淘汰清单，点名苹果延期Siri AI与OpenAI混乱发布。",
-      "source": "TechCrunch AI",
-      "url": "https://techcrunch.com/2026/12/31/the-ai-graveyard-a-running-list-of-projects-and-startups-that-didnt-make-it",
+      "summary": "超300万用户的AI录音品牌Plaud遭黑客入侵，录音、转写及摘要恐被访问。",
+      "source": "The Verge AI",
+      "url": "https://www.theverge.com/tech/1064085/plaud-data-breach-december-2026-ai-recorder",
       "key_points": [
-        "持续追踪关停或未达预期的AI项目与初创公司。",
-        "苹果Siri AI因反复延期被纳入清单作为样本。",
-        "OpenAI混乱的超级应用发布同样位列其中。"
+        "黑客实际访问数据，波及录音、转写及AI摘要",
+        "覆盖超300万用户，累计销售额或破5亿美元",
+        "企业自曝早在2026年12月15日已发现安全事件"
       ],
-      "impact": "巨头同样面临AI产品翻车与延期，仅靠概念发布难以跨越实际体验和交付门槛。",
-      "actionable_takeaway": "选型企业AI产品时，别轻信发布会演示，务必以可用性和延期预案为准。",
-      "article_body": "年末之际，TechCrunch推出持续更新的“AI坟墓”专题，记录在竞争中关停或表现不及预期的产品与初创公司，凸显行业从概念狂热转向现实淘汰。",
-      "spoken_script": "外媒年底拉了份AI坟墓清单，专门记录关停或未达预期的项目。里头点名了苹果反复延期的Siri AI，还有OpenAI混乱的超级应用发布。连巨头都在AI上栽跟头，选型别光看发布会，多留兜底预案。"
+      "impact": "便携录音硬件常被带入高层会议，一旦云端失守直接放大商业泄密风险。",
+      "actionable_takeaway": "梳理高管与项目会议是否禁用未经安全评估的个人AI录音硬件。",
+      "article_body": "以胸针、卡片式录音机及新耳机走红的Plaud证实遭遇数据泄露，且黑客已实际触及用户数据。这类独立AI硬件让会议内容全面上云，也放大了供应链安全隐患。",
+      "spoken_script": "AI录音硬件也出事了。拥有超三百万用户、销售额可能破五亿美元的Plaud公告遭黑客入侵，且对方真摸到了数据，录音、转写和AI摘要都可能外泄，公司12月15日就发现异常。开重要项目会，别再随手掏个人AI录音卡。"
     },
     {
-      "tag": "安全运行时",
-      "title": "OpenAI携思科开源Shirudo",
-      "metric_highlight": "Linux开源",
+      "tag": "AI监管",
+      "title": "美国多州AI与科技新规元旦生效",
+      "metric_highlight": "1月1日生效",
       "is_deep_dive": false,
-      "summary": "OpenAI与Cisco开源Linux运行时Shirudo，护航系统打补丁期间安全。",
-      "source": "OpenAI News",
-      "url": "https://openai.com/index/introducing-shirudo",
+      "summary": "美国多州AI及社媒新规元旦生效，覆盖前沿模型透明义务与深度伪造披露。",
+      "source": "The Verge AI",
+      "url": "https://www.theverge.com/policy/1062472/state-tech-ai-laws-2027",
       "key_points": [
-        "OpenAI与Cisco联合发布开源运行时。",
-        "专注保护团队推送补丁期间仍在运行的Linux系统。"
+        "要求前沿AI模型公司履行更高透明度披露义务",
+        "限制未成年人算法推荐与聊天机器人交互方式",
+        "纽约州算法推荐新规将于1月25日单独生效"
       ],
-      "impact": "直击生产环境热修复窗口期的安全空白，有望降低运维团队打补丁时的中断焦虑。",
-      "actionable_takeaway": "建议运维和安全团队评估Shirudo源码与适用场景，排查自身补丁窗口防护盲区。",
-      "article_body": "企业基础架构长期面临打补丁期间的防护空窗难题。OpenAI与Cisco联合切入Linux底层运行时赛道，以开源方式为运维团队补上系统升级过程中的安全短板。",
-      "spoken_script": "OpenAI和Cisco联手开源了个叫Shirudo的Linux运行时，专门在团队打补丁时保护正在跑的系统。补丁窗口向来容易出事，运维团队可以先去看看源码，评估能不能补上自家生产环境的防护盲区。"
-    },
-    {
-      "tag": "客服Agent",
-      "title": "30天接管50%客服靠模型分工",
-      "metric_highlight": "30天50%",
-      "is_deep_dive": false,
-      "summary": "Richpanel帮企业30天自动化50%客服，并用GPT-6系列按流程与对话拆解分工。",
-      "source": "OpenAI News",
-      "url": "https://openai.com/business/customer-stories/richpanel-ai-customer-support",
-      "key_points": [
-        "Richpanel助企业在30天内自动化处理50%客服。",
-        "Astra与6.1 Sol负责配置工具与流程。",
-        "GPT-6 Luna专门承担与客户的前端对话交互。"
-      ],
-      "impact": "打破单一大模型包打天下的思路，按工具编排与对话分层调用正成落地主流。",
-      "actionable_takeaway": "搭建企业智能体时，按复杂流程规划与高频对话拆开选型，别硬套同一模型。",
-      "article_body": "在客服自动化实战中，Richpanel披露了一套多模型协同方案，验证了以差异化能力匹配业务环节的路径，在短周期内实现半数客服支持的自动化处理。",
-      "spoken_script": "Richpanel帮企业30天自动化50%客服，招数挺实在：不靠单模型硬扛。它用GPT-6 Astra和6.1 Sol配工具流程，用GPT-6 Luna专管对话。搭智能体别一把梭，按规划和对话拆开选。"
+      "impact": "州级规则各异且直指能源、深伪与透明度，出海产品合规成本将分层抬升。",
+      "actionable_takeaway": "有北美业务的团队需按州核对AI透明声明、深伪标识及聊天边界。",
+      "article_body": "2027年元旦起，美国多州正式执行新一轮科技与AI法规，重点针对心理健康隐患、用电成本上升与未披露深伪内容。这些地方规则将为后续全美评估提供真实数据样本。",
+      "spoken_script": "北美监管动真格了。1月1日起，美国多州科技和AI新规正式生效，直指未披露的AI深伪、用电成本上升、前沿模型透明度，还收紧了聊天机器人与未成年人交互；纽约州社媒算法新规1月25日跟进。出海业务得按州对照合规。"
     }
   ],
-  "daily_insight": "从270亿算力用电争议到ERP底账核查，2027年AI淘汰赛不再比谁讲故事，比谁算得清电力、安全与业务账。",
-  "video_hook": "年耗电抵三个新奥尔良！另一边重复定价争议减半，整体比例却停在10%。今天拆透算力电网与ERP底账两条硬货，后半场还有四条新快讯。",
-  "mid_rehook": "重头戏聊完，下半场看哪些AI项目凉了、哪招真省人。",
-  "video_outro": "今天六条线索都指向同一件事：AI拼的不再是吹牛，而是底账、电力、安全补丁和清晰分工。你在项目里上线AI智能体前，最先核查哪一层业务数据？评论区聊聊。",
-  "xhs_title": "耗电抵三个新奥尔良！AI预算别漏它",
+  "daily_insight": "当大模型误传元数据、AI硬件遭入侵、州级法规落地，企业AI真正的护城河不是接多快，而是管得住敏感边界。",
+  "video_hook": "误传两年多，Claude把对话标题和定位发给了第三方！今天拆透两件硬事：SAP怎么收拢GRC集中脱敏，以及大厂客户端为啥防不胜防。",
+  "mid_rehook": "后半场三条快讯：除了录音硬件被端，还有一条新规刚生效。",
+  "video_outro": "今天这五条都指向同一个底层现实：AI越往核心业务钻，数据脱敏、出站审计和合规就越绕不过去。你们公司现在允许把个人AI录音卡带进项目评审会吗？评论区聊聊。",
+  "xhs_title": "Claude误传逾2年，IT快查出站",
   "xhs_titles": [
-    "耗电抵三个新奥尔良！AI预算别漏它",
-    "重复争议减半仍占10%，敢扩围吗",
-    "30天省一半客服！看懂多模型分工"
+    "Claude误传逾2年，IT快查出站",
+    "300万用户涉险，开会慎用录音卡",
+    "SAP脱敏大改，AI创新全归GRC"
   ],
-  "xhs_content": "开年6条AI信号，全在算真账👇 ① Meta路易斯安那270亿美元AI中心年耗电抵三个新奥尔良，拟建3座燃气电厂。 ② S/4HANA公有云5000欧争议减半但比例仍10%，扩围11个团队前先审底账。 ③ 本地Commerce 2211用Joule备数据跑通弃单预测。 ④ 外媒AI坟墓榜点名苹果延期Siri AI与OpenAI超级应用混乱发布。 ⑤ OpenAI与思科开源Shirudo护航Linux打补丁。 ⑥ Richpanel分层用GPT-6，30天自动化50%客服。你在企业里推AI前，最先卡在底账数据、电力成本还是安全？ #SAP #企业级AI #ERP #AI智能体 #IT架构",
-  "channels_caption": "270亿AI中心耗电抵三个新奥尔良，ERP争议减半仍卡10%！点击下方公众号卡片查看完整图文与参考信源。 #SAP #企业级AI #IT架构 #AI智能体",
-  "wechat_title": "算力耗电撞上电网、ERP争议卡在10%：AI开年算硬账",
-  "wechat_summary": "2027年开年六条动态指向同一信号：AI比拼正从发布会概念退回电网承压、ERP底账质量、补丁窗口安全与多模型分工的硬账本。"
+  "xhs_content": "搞SAP和企业AI的同行注意，元旦后连曝数据风险👇 【两件必盯大事】 🔒 SAP GRC脱敏转向集中配置，一处维护经RFC同步，官方明确所有AI创新全归GRC版本；但暂不含Fiori映射和AI自动发现。 ⚠️ Anthropic承认误传Claude对话标题与定位给第三方Sift逾两年，桌面端刚移除后台采集模块。 【三条快讯】 ① 销售订单“能看不能搜”？SAP探讨借Joule技能直查业务数据。 ② 300万+用户的Plaud录音硬件遭入侵，录音与摘要恐外泄。 ③ 美国多州AI与科技新规1月1日生效，直指深伪与透明度。 你们项目会禁掉个人AI录音设备吗？评论区交流🙋 #SAP #企业级AI #数据安全 #SAPGRC #信息安全 #IT架构",
+  "channels_caption": "Claude误传数据超两年，300万用户AI录音硬件也遭入侵，SAP则把AI脱敏创新收归GRC版。完整深度拆解与原文信源，点下方公众号查看。 #SAP #企业级AI #数据安全 #信息安全",
+  "wechat_title": "从Claude误传到SAP脱敏收紧：企业AI先守底线",
+  "wechat_summary": "今日五条动态指向同一信号：模型与硬件接连暴露出站及入侵隐患，监管同步收紧，SAP将脱敏与AI创新收归GRC集中治理。"
 }

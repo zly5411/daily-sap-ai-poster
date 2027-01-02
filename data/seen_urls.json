@@ -191,7 +191,12 @@
     "https://www.theverge.com/report/1057753/ai-tech-data-center-influence-energy-electricity-grids": "2027-01-01T03:20:59.729901+00:00",
     "https://techcrunch.com/2026/12/31/the-ai-graveyard-a-running-list-of-projects-and-startups-that-didnt-make-it": "2027-01-01T03:20:59.729901+00:00",
     "https://openai.com/index/introducing-shirudo": "2027-01-01T03:20:59.729901+00:00",
-    "https://openai.com/business/customer-stories/richpanel-ai-customer-support": "2027-01-01T03:20:59.729901+00:00"
+    "https://openai.com/business/customer-stories/richpanel-ai-customer-support": "2027-01-01T03:20:59.729901+00:00",
+    "https://community.sap.com/t5/technology-blog-posts-by-sap/sap-grc-uidp-masking-data-element-based-masking-of-date-of-birth-in-pa30/ba-p/14550770": "2027-01-02T03:01:52.973603+00:00",
+    "https://community.sap.com/t5/technology-blog-posts-by-sap/your-next-sap-user-won-t-click-from-fiori-filters-to-ai-agents/ba-p/14550777": "2027-01-02T03:01:52.973603+00:00",
+    "https://www.theverge.com/ai-artificial-intelligence/1063985/anthropic-claude-chat-location-data-sift": "2027-01-02T03:01:52.973603+00:00",
+    "https://www.theverge.com/tech/1064085/plaud-data-breach-december-2026-ai-recorder": "2027-01-02T03:01:52.973603+00:00",
+    "https://www.theverge.com/policy/1062472/state-tech-ai-laws-2027": "2027-01-02T03:01:52.973603+00:00"
   },
   "published_items": [
     {
@@ -409,6 +414,46 @@
       "title": "30天接管50%客服靠模型分工",
       "raw_title": "Richpanel helps companies automate 50% of support in 30 days",
       "source": "OpenAI News"
+    },
+    {
+      "date": "2027-01-02",
+      "published_at": "2027-01-02T03:01:52.973603+00:00",
+      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/sap-grc-uidp-masking-data-element-based-masking-of-date-of-birth-in-pa30/ba-p/14550770",
+      "title": "GRC集中脱敏，AI创新集中归口",
+      "raw_title": "SAP GRC UIDP Masking: Data Element Based Masking of “Date of Birth” in PA30 and SE16N",
+      "source": "SAP Community - Technology"
+    },
+    {
+      "date": "2027-01-02",
+      "published_at": "2027-01-02T03:01:52.973603+00:00",
+      "url": "https://community.sap.com/t5/technology-blog-posts-by-sap/your-next-sap-user-won-t-click-from-fiori-filters-to-ai-agents/ba-p/14550777",
+      "title": "Joule查Fiori难搜的订单字段",
+      "raw_title": "Your Next SAP User Won’t Click: From Fiori Filters to AI Agents",
+      "source": "SAP Community - Technology"
+    },
+    {
+      "date": "2027-01-02",
+      "published_at": "2027-01-02T03:01:52.973603+00:00",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1063985/anthropic-claude-chat-location-data-sift",
+      "title": "Claude误传标题定位逾两年",
+      "raw_title": "Anthropic says it ‘unintentionally’ sent chat and location data to a third party",
+      "source": "The Verge AI"
+    },
+    {
+      "date": "2027-01-02",
+      "published_at": "2027-01-02T03:01:52.973603+00:00",
+      "url": "https://www.theverge.com/tech/1064085/plaud-data-breach-december-2026-ai-recorder",
+      "title": "Plaud遭入侵，录音摘要恐外泄",
+      "raw_title": "Plaud says a hacker may have accessed your private recordings and conversations",
+      "source": "The Verge AI"
+    },
+    {
+      "date": "2027-01-02",
+      "published_at": "2027-01-02T03:01:52.973603+00:00",
+      "url": "https://www.theverge.com/policy/1062472/state-tech-ai-laws-2027",
+      "title": "美国多州AI与科技新规元旦生效",
+      "raw_title": "Meet the new tech laws of 2027",
+      "source": "The Verge AI"
     }
   ]
 }
